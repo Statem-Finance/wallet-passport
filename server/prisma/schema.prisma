@@ -1,0 +1,67 @@
+// Wallet Passport has its own database (Neon in production). Versioned
+// migrations only: `prisma migrate dev` locally, `prisma migrate deploy` on boot.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// One published proof-of-funds threshold. A correction is a data change here,
+/// never a deploy.
+model Programme {
+  id              String   @id // stable slug, e.g. "th-dtv"
+  country         String
+  name            String // "Thailand DTV"
+  stampLabel      String   @map("stamp_label") // short name printed on the stamp
+  currency        String // ISO 4217, local currency of the threshold
+  thresholdAmount Decimal  @map("threshold_amount") @db.Decimal(14, 2)
+  publishedRule   String   @map("published_rule") // "THB 500,000 in savings"
+  basisNote       String   @map("basis_note") // "14-day trip: EUR 630"
+  sourceUrl       String   @map("source_url")
+  sourceName      String   @map("source_name")
+  verifiedDate    DateTime @map("verified_date") @db.Date
+  /// "secondary" until someone re-checks the row against the official page.
+  sourceKind      String   @default("secondary") @map("source_kind")
+  active          Boolean  @default(true)
+
+  @@map("programme")
+}
+
+/// One computed wrap. Never holds a USD value or a raw address.
+model Result {
+  id               String   @id
+  /// HMAC-SHA256 (server salt) of the sorted address set + show-address flag.
+  addressSetHash   String   @unique @map("address_set_hash")
+  chains           String[]
+  /// Programme ids met at the cut-off, cheapest first.
+  stampsMet        String[] @map("stamps_met")
+  /// Programme ids considered at compute time, cheapest first (fixes the ladder
+  /// a card was drawn from, even if the table changes later).
+  ladder           String[]
+  nextProgrammeId  String?  @map("next_programme_id")
+  progressPercent  Int?     @map("progress_percent")
+  /// Stamps met at 1 January 2026; null until the background job finishes.
+  stampsMetJan     Int?     @map("stamps_met_jan")
+  /// pending | done | unavailable
+  yearStatus       String   @default("pending") @map("year_status")
+  showAddress      Boolean  @default(false) @map("show_address")
+  /// Truncated form only ("7xKP…mVz4"), and only when showAddress is on.
+  displayAddress   String?  @map("display_address")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@map("result")
+}
+
+/// Prices and FX at the two fixed instants. They never change once known, so
+/// each is fetched from CoinGecko once per deployment, not once per wallet.
+model PriceCache {
+  key       String   @id // "coin:solana:1796083199", "fx:1796083199", …
+  value     Json
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("price_cache")
+}
