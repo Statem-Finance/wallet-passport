@@ -6,6 +6,7 @@ import { wrapRouter } from "./routes/wrap";
 import { shareRouter } from "./routes/share";
 import { prisma } from "./wrap/service";
 import { closeRenderer } from "./card/render";
+import { insertMissingProgrammes } from "./seed";
 
 export function createApp() {
   const app = express();
@@ -26,7 +27,9 @@ export function createApp() {
   return app;
 }
 
-if (require.main === module) {
+async function main() {
+  const added = await insertMissingProgrammes(prisma);
+  if (added > 0) console.log(`[Statem] seeded ${added} programme row(s)`);
   const server = createApp().listen(env.port, () => console.log(`[Statem] wallet passport listening on :${env.port}`));
   const shutdown = async () => {
     server.close();
@@ -36,4 +39,11 @@ if (require.main === module) {
   };
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
+}
+
+if (require.main === module) {
+  main().catch((err) => {
+    console.error("[Statem] failed to start:", err);
+    process.exit(1);
+  });
 }

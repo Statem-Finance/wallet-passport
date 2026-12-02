@@ -2,11 +2,11 @@
   "name": "wallet-passport-server",
   "private": true,
   "version": "0.1.0",
-  "description": "Statem 2026 Wallet Passport — API, card renderer and share pages",
+  "description": "Statem 2026 Wallet Passport \u2014 API, card renderer and share pages",
   "type": "commonjs",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc && prisma generate",
+    "build": "prisma generate && tsc",
     "typecheck": "tsc --noEmit",
     "start": "prisma migrate deploy && node dist/index.js",
     "test": "vitest run",
@@ -27,13 +27,13 @@
     "dotenv": "^16.6.1",
     "express": "^5.3.0",
     "express-rate-limit": "^7.5.1",
-    "playwright": "^1.65.2"
+    "playwright": "^1.65.2",
+    "prisma": "^6.19.3"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",
     "@types/supertest": "^6.0.3",
-    "prisma": "^6.19.3",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3",

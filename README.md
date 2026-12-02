@@ -27,6 +27,10 @@ cd ../server && npm run dev          # http://localhost:3002
 
 For frontend work, run `npm run dev` in `web/` too (port 8082, proxies the API).
 
+Production startup: `npm start` applies migrations, inserts any missing
+programme rows (never overwrites existing ones), then serves. Deploying:
+see `DEPLOY.md`.
+
 `npm test` in `server/` runs the pure-logic tests (ladder, copy, liquidity rule,
 rewind, card contents). `npm run typecheck` / `npm run build` in each folder.
 
@@ -78,9 +82,9 @@ again" — never a silently lower count, because results are cached forever.
       seed script never overwrites an official row).
 - [ ] Optional: warm `price_cache` with the top liquid Solana/Base tokens before
       launch, so early visitors don't pay the cold-price cost.
-- [ ] Railway: volume for `CARD_DIR`; `PUBLIC_URL=https://wrap.statem.finance`;
-      Playwright Chromium in the image (`npx playwright install --with-deps chromium`).
-- [ ] Load test `POST /wrap`; tune `RPC_RPS` / `ALCHEMY_RPS` to the plans.
+- [ ] Deploy: follow `DEPLOY.md` (Dockerfile + `railway.json`, own Postgres,
+      `/data` volume, `wrap.statem.finance`). Load test and tune
+      `RPC_RPS` / `ALCHEMY_RPS` there.
 
 ## Known limits (all can only make a result lower, never higher)
 

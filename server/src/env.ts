@@ -19,7 +19,8 @@ const coingeckoDemo = optional("COINGECKO_DEMO_API_KEY");
 
 export const env = {
   port: Number(optional("PORT", "3002")),
-  publicUrl: optional("PUBLIC_URL", "http://localhost:3002").replace(/\/$/, ""),
+  // Share links and the og:image are built from this; never let production default to localhost.
+  publicUrl: (process.env.NODE_ENV === "production" ? required("PUBLIC_URL") : optional("PUBLIC_URL", "http://localhost:3002")).replace(/\/$/, ""),
   addressHashSalt: required("ADDRESS_HASH_SALT"),
   cardDir: path.resolve(optional("CARD_DIR", "./.cards")),
   webDist: optional("WEB_DIST", "../web/dist") ? path.resolve(optional("WEB_DIST", "../web/dist")) : "",
