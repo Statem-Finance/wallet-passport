@@ -107,13 +107,23 @@ export function useWalletProofs() {
     );
   }, [intent, sol.connected, sol.publicKey, sol.signMessage, sol.disconnect, prove]);
 
-  // Solana: the picker was closed without connecting.
+  // Solana: the picker only selects a wallet. With autoConnect off, connecting
+  // is ours to do (still inside the flow the person's click started).
   useEffect(() => {
-    if (intent === "Solana" && !solModal.visible && !sol.connecting && !sol.connected) {
-      const t = setTimeout(() => setIntent((i) => (i === "Solana" ? null : i)), 400);
+    if (intent !== "Solana" || !sol.wallet || sol.connected || sol.connecting) return;
+    sol.connect().catch((err) => {
+      setError(explain(err));
+      setIntent(null);
+    });
+  }, [intent, sol.wallet, sol.connected, sol.connecting, sol.connect]);
+
+  // Solana: the picker was closed without choosing a wallet.
+  useEffect(() => {
+    if (intent === "Solana" && !solModal.visible && !sol.wallet && !sol.connecting && !sol.connected) {
+      const t = setTimeout(() => setIntent((i) => (i === "Solana" ? null : i)), 600);
       return () => clearTimeout(t);
     }
-  }, [intent, solModal.visible, sol.connecting, sol.connected]);
+  }, [intent, solModal.visible, sol.wallet, sol.connecting, sol.connected]);
 
   // Base: once connected, sign.
   useEffect(() => {
@@ -124,11 +134,13 @@ export function useWalletProofs() {
 
   // Base: the modal was closed without connecting.
   useEffect(() => {
-    if (intent === "Base" && !baseModal.open && !evm.isConnected && !evm.isConnecting) {
-      const t = setTimeout(() => setIntent((i) => (i === "Base" ? null : i)), 400);
+    // The wallet's approval often lands after the modal has closed, so wait
+    // and only give up when wagmi is plainly disconnected.
+    if (intent === "Base" && !baseModal.open && evm.status === "disconnected") {
+      const t = setTimeout(() => setIntent((i) => (i === "Base" ? null : i)), 2500);
       return () => clearTimeout(t);
     }
-  }, [intent, baseModal.open, evm.isConnected, evm.isConnecting]);
+  }, [intent, baseModal.open, evm.status]);
 
   const connect = useCallback(
     async (chain: ChainName) => {
@@ -137,6 +149,7 @@ export function useWalletProofs() {
       if (chain === "Solana") {
         // Start from a clean slate so the picker always shows.
         if (sol.connected) await sol.disconnect().catch(() => undefined);
+        sol.select(null);
         setIntent("Solana");
         solModal.setVisible(true);
       } else {
@@ -151,7 +164,25 @@ export function useWalletProofs() {
     [proofs.length, sol, solModal, evm.isConnected, disconnectAsync, baseModal]
   );
 
+  const known = (a: string) => proofs.some((p) => p.address.toLowerCase() === a.toLowerCase());
+  const solAddr = sol.connected && sol.publicKey ? sol.publicKey.toBase58() : null;
+  const pending: { chain: ChainName; address: string } | null =
+    intent || signing || proofs.length >= MAX_WALLETS
+      ? null
+      : solAddr && !known(solAddr)
+        ? { chain: "Solana", address: solAddr }
+        : evm.isConnected && evm.address && !known(evm.address)
+          ? { chain: "Base", address: evm.address }
+          : null;
+  // Setting the intent lets the "once connected, sign" effects above run.
+  const signPending = useCallback(() => {
+    if (pending) {
+      setError(null);
+      setIntent(pending.chain);
+    }
+  }, [pending]);
+
   const remove = useCallback((address: string) => setProofs((l) => l.filter((p) => p.address !== address)), []);
 
-  return { proofs, connect, remove, signing, waiting: intent, error, setError, baseEnabled: isBaseConfigured };
+  return { proofs, connect, remove, pending, signPending, signing, waiting: intent, error, setError, baseEnabled: isBaseConfigured };
 }

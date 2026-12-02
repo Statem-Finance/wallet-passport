@@ -112,6 +112,11 @@ function LandingInner() {
                     </ul>
                   </div>
                 )}
+                {w.pending && (
+                  <button type="button" className="btn btn-ink" style={{ width: "100%" }} onClick={w.signPending}>
+                    Sign to verify {short(w.pending.address)} ({w.pending.chain})
+                  </button>
+                )}
                 <div className="wp-connect">
                   {button("Solana")}
                   {button("Base")}
