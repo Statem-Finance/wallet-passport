@@ -43,8 +43,36 @@ function explain(err: unknown): string {
   return msg.length < 140 ? msg : "The wallet couldn't sign. Try again.";
 }
 
+// In-app wallet browsers (Jupiter, Phantom, Solflare mobile) can reload the
+// page during a connect or disconnect. Proofs and an in-flight Solana connect
+// are kept in sessionStorage (this tab only) so a reload does not lose them.
+const PROOFS_KEY = "wp.proofs";
+const RESUME_KEY = "wp.resume";
+const store = {
+  get<T>(k: string, fallback: T): T {
+    try {
+      const v = sessionStorage.getItem(k);
+      return v ? (JSON.parse(v) as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  set(k: string, v: unknown) {
+    try {
+      if (v == null) sessionStorage.removeItem(k);
+      else sessionStorage.setItem(k, JSON.stringify(v));
+    } catch {
+      /* private mode: carry on without persistence */
+    }
+  },
+};
+// On phones the page usually runs inside one wallet's browser, so there is no
+// other wallet to switch to; disconnecting only risks a reload.
+const IS_MOBILE = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
 export function useWalletProofs() {
-  const [proofs, setProofs] = useState<ProvenWallet[]>([]);
+  const [proofs, setProofs] = useState<ProvenWallet[]>(() => store.get<ProvenWallet[]>(PROOFS_KEY, []));
+  useEffect(() => store.set(PROOFS_KEY, proofs.length ? proofs : null), [proofs]);
   const [intent, setIntent] = useState<ChainName | null>(null);
   const [signing, setSigning] = useState<ChainName | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -81,6 +109,7 @@ export function useWalletProofs() {
         setError(explain(err));
       } finally {
         await done().catch(() => undefined);
+        store.set(RESUME_KEY, null);
         setIntent(null);
         setSigning(null);
         running.current = false;
@@ -103,7 +132,7 @@ export function useWalletProofs() {
       "Solana",
       sol.publicKey.toBase58(),
       async (m) => bs58.encode(await signMessage(new TextEncoder().encode(m))),
-      () => sol.disconnect()
+      () => (IS_MOBILE ? Promise.resolve() : sol.disconnect())
     );
   }, [intent, sol.connected, sol.publicKey, sol.signMessage, sol.disconnect, prove]);
 
@@ -115,6 +144,17 @@ export function useWalletProofs() {
       setError(explain(err));
       setIntent(null);
     });
+  }, [intent, sol.wallet, sol.connected, sol.connecting, sol.connect]);
+
+  // After a reload mid-connect: reconnect the wallet picked before the reload.
+  // Signing still waits for a click on "Sign to verify".
+  // Read once, at load; a click on Connect starts the normal flow instead.
+  const resumeOnLoad = useRef(store.get<string | null>(RESUME_KEY, null) === "Solana");
+  useEffect(() => {
+    if (!resumeOnLoad.current || intent || !sol.wallet) return;
+    resumeOnLoad.current = false;
+    store.set(RESUME_KEY, null);
+    if (!sol.connected && !sol.connecting) sol.connect().catch(() => undefined);
   }, [intent, sol.wallet, sol.connected, sol.connecting, sol.connect]);
 
   // Solana: the picker was closed without choosing a wallet.
@@ -150,6 +190,8 @@ export function useWalletProofs() {
         // Start from a clean slate so the picker always shows.
         if (sol.connected) await sol.disconnect().catch(() => undefined);
         sol.select(null);
+        resumeOnLoad.current = false;
+        store.set(RESUME_KEY, "Solana");
         setIntent("Solana");
         solModal.setVisible(true);
       } else {
