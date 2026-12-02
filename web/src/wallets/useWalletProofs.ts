@@ -18,6 +18,23 @@ export interface ProvenWallet extends Proof {
 
 export const MAX_WALLETS = 5;
 
+// useAppKit throws unless createAppKit ran, which only happens when
+// VITE_REOWN_PROJECT_ID was set at build time. Choose the hook once at module
+// load (isBaseConfigured never changes), so hook order stays stable.
+interface BaseModal {
+  open: boolean;
+  show: () => Promise<void>;
+}
+function useReownModal(): BaseModal {
+  const appKit = useAppKit();
+  const state = useAppKitState();
+  return { open: state.open, show: async () => void (await appKit.open({ view: "Connect" })) };
+}
+function useNoModal(): BaseModal {
+  return { open: false, show: async () => undefined };
+}
+const useBaseModal = isBaseConfigured ? useReownModal : useNoModal;
+
 /** Turn wallet-library errors into one plain sentence. */
 function explain(err: unknown): string {
   const msg = err instanceof Error ? err.message : String(err);
@@ -40,8 +57,7 @@ export function useWalletProofs() {
   const evm = useAccount();
   const { signMessageAsync } = useSignMessage();
   const { disconnectAsync } = useDisconnect();
-  const appKit = useAppKit();
-  const appKitState = useAppKitState();
+  const baseModal = useBaseModal();
 
   const add = useCallback((p: ProvenWallet) => {
     setProofs((list) => (list.some((x) => x.address.toLowerCase() === p.address.toLowerCase()) ? list : [...list, p]));
@@ -108,11 +124,11 @@ export function useWalletProofs() {
 
   // Base: the modal was closed without connecting.
   useEffect(() => {
-    if (intent === "Base" && !appKitState.open && !evm.isConnected && !evm.isConnecting) {
+    if (intent === "Base" && !baseModal.open && !evm.isConnected && !evm.isConnecting) {
       const t = setTimeout(() => setIntent((i) => (i === "Base" ? null : i)), 400);
       return () => clearTimeout(t);
     }
-  }, [intent, appKitState.open, evm.isConnected, evm.isConnecting]);
+  }, [intent, baseModal.open, evm.isConnected, evm.isConnecting]);
 
   const connect = useCallback(
     async (chain: ChainName) => {
@@ -129,10 +145,10 @@ export function useWalletProofs() {
         // so the person picks the wallet they mean.
         if (evm.isConnected) await disconnectAsync().catch(() => undefined);
         setIntent("Base");
-        await appKit.open({ view: "Connect" });
+        await baseModal.show();
       }
     },
-    [proofs.length, sol, solModal, evm.isConnected, disconnectAsync, appKit]
+    [proofs.length, sol, solModal, evm.isConnected, disconnectAsync, baseModal]
   );
 
   const remove = useCallback((address: string) => setProofs((l) => l.filter((p) => p.address !== address)), []);
