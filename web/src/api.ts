@@ -50,17 +50,26 @@ export class ApiError extends Error {
   }
 }
 
-export async function createWrap(addresses: string[], showAddress: boolean): Promise<string> {
-  const res = await fetch("/wrap", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ addresses, showAddress }),
-  });
+export interface Proof {
+  address: string;
+  message: string;
+  token: string;
+  signature: string;
+}
+
+async function post<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new ApiError(json.message ?? "Something went wrong. Try again.", json.error ?? "unknown", json.index ?? null);
-  }
-  return json.id as string;
+  if (!res.ok) throw new ApiError(json.message ?? "Something went wrong. Try again.", json.error ?? "unknown", json.index ?? null);
+  return json as T;
+}
+
+/** The free message a wallet signs to prove it is yours. */
+export const getChallenge = (address: string) =>
+  post<{ chain: string; address: string; message: string; token: string; expiresAt: string }>("/wrap/challenge", { address });
+
+export async function createWrap(proofs: Proof[], showAddress: boolean): Promise<string> {
+  return (await post<{ id: string }>("/wrap", { proofs, showAddress })).id;
 }
 
 export async function getWrap(id: string): Promise<Wrap | null> {
@@ -73,14 +82,6 @@ export async function getWrap(id: string): Promise<Wrap | null> {
 export async function getProgrammes(): Promise<Programme[]> {
   const res = await fetch("/programmes");
   return res.ok ? res.json() : [];
-}
-
-/** Client-side shape check, mirroring the server (the server decides). */
-export function detectChain(raw: string): "Solana" | "Base" | null {
-  const s = raw.trim();
-  if (/^0x[0-9a-fA-F]{40}$/.test(s)) return "Base";
-  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)) return "Solana";
-  return null;
 }
 
 export const fmtDate = (iso: string) =>

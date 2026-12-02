@@ -2,7 +2,8 @@
 // in memory inside this module; it is never written or returned.
 import { PrismaClient, Prisma, type Programme, type Result } from "@prisma/client";
 import { env } from "../env";
-import { parseAddress, truncateAddress, MAX_ADDRESSES, type ParsedAddress } from "../lib/addresses";
+import { truncateAddress, MAX_ADDRESSES, type ParsedAddress } from "../lib/addresses";
+import { verifyProof, ProofError, type Proof } from "../proof";
 import { hashAddressSet, newResultId } from "../lib/hash";
 import { CUTOFF, YEAR_START, cardDate } from "../lib/dates";
 import { solanaHoldingsAt } from "../chains/solana";
@@ -30,15 +31,21 @@ export class InputError extends Error {
   }
 }
 
-export function parseAddressList(raw: unknown): ParsedAddress[] {
-  if (!Array.isArray(raw) || raw.length === 0) throw new InputError("Paste at least one wallet address.");
-  if (raw.length > MAX_ADDRESSES) throw new InputError(`Up to ${MAX_ADDRESSES} addresses can be checked together.`);
+/** Verify every signed proof; returns the proven, de-duplicated addresses. */
+export async function provenAddresses(raw: unknown): Promise<ParsedAddress[]> {
+  if (!Array.isArray(raw) || raw.length === 0) throw new InputError("Connect at least one wallet.");
+  if (raw.length > MAX_ADDRESSES) throw new InputError(`Up to ${MAX_ADDRESSES} wallets can be checked together.`);
   const out: ParsedAddress[] = [];
-  raw.forEach((r, i) => {
-    const parsed = typeof r === "string" ? parseAddress(r) : null;
-    if (!parsed) throw new InputError("That is not a Solana or Base address.", i);
-    if (!out.some((o) => o.address === parsed.address)) out.push(parsed);
-  });
+  for (let i = 0; i < raw.length; i++) {
+    const p = raw[i] as Proof;
+    try {
+      const parsed = await verifyProof(env.addressHashSalt, p ?? ({} as Proof), env.alchemy.baseRpcUrl);
+      if (!out.some((o) => o.address === parsed.address)) out.push(parsed);
+    } catch (err) {
+      if (err instanceof ProofError) throw new InputError(err.message, i);
+      throw err;
+    }
+  }
   return out;
 }
 
@@ -96,8 +103,8 @@ async function valueAt(addresses: ParsedAddress[], at: Date, budget: Budget): Pr
 const inflight = new Map<string, Promise<string>>();
 
 /** Returns the id of the result for this address set, computing it if new. */
-export async function createWrap(rawAddresses: unknown, showAddress: boolean): Promise<string> {
-  const addresses = parseAddressList(rawAddresses);
+export async function createWrap(rawProofs: unknown, showAddress: boolean): Promise<string> {
+  const addresses = await provenAddresses(rawProofs);
   const hash = hashAddressSet(env.addressHashSalt, addresses.map((a) => a.address), showAddress);
 
   const existing = await prisma.result.findUnique({ where: { addressSetHash: hash }, select: { id: true } });

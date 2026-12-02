@@ -1,0 +1,141 @@
+// Connect a wallet, sign the free challenge message, keep the proof, then
+// disconnect so the next "Add another wallet" starts clean. A signature prompt
+// only ever follows the person's own click on a Connect button.
+import { useCallback, useEffect, useRef, useState } from "react";
+import bs58 from "bs58";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useAccount, useDisconnect, useSignMessage } from "wagmi";
+import { useAppKit, useAppKitState } from "@reown/appkit/react";
+import { getChallenge, type Proof } from "../api";
+import { isBaseConfigured } from "./appkit";
+
+export type ChainName = "Solana" | "Base";
+
+export interface ProvenWallet extends Proof {
+  chain: ChainName;
+}
+
+export const MAX_WALLETS = 5;
+
+/** Turn wallet-library errors into one plain sentence. */
+function explain(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (/reject|denied|cancel|declined|user/i.test(msg)) return "Signing was cancelled. Nothing was shared.";
+  if (/signMessage|not support/i.test(msg)) return "This wallet can't sign messages. Try another wallet.";
+  return msg.length < 140 ? msg : "The wallet couldn't sign. Try again.";
+}
+
+export function useWalletProofs() {
+  const [proofs, setProofs] = useState<ProvenWallet[]>([]);
+  const [intent, setIntent] = useState<ChainName | null>(null);
+  const [signing, setSigning] = useState<ChainName | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const running = useRef(false);
+
+  // Solana
+  const sol = useWallet();
+  const solModal = useWalletModal();
+  // Base
+  const evm = useAccount();
+  const { signMessageAsync } = useSignMessage();
+  const { disconnectAsync } = useDisconnect();
+  const appKit = useAppKit();
+  const appKitState = useAppKitState();
+
+  const add = useCallback((p: ProvenWallet) => {
+    setProofs((list) => (list.some((x) => x.address.toLowerCase() === p.address.toLowerCase()) ? list : [...list, p]));
+  }, []);
+
+  const prove = useCallback(
+    async (chain: ChainName, address: string, sign: (message: string) => Promise<string>, done: () => Promise<void>) => {
+      if (running.current) return;
+      running.current = true;
+      setSigning(chain);
+      setError(null);
+      try {
+        if (proofs.some((p) => p.address.toLowerCase() === address.toLowerCase())) {
+          setError("That wallet is already added. Pick a different one.");
+          return;
+        }
+        const challenge = await getChallenge(address);
+        const signature = await sign(challenge.message);
+        add({ chain, address, message: challenge.message, token: challenge.token, signature });
+      } catch (err) {
+        setError(explain(err));
+      } finally {
+        await done().catch(() => undefined);
+        setIntent(null);
+        setSigning(null);
+        running.current = false;
+      }
+    },
+    [add, proofs]
+  );
+
+  // Solana: once the chosen wallet is connected, sign.
+  useEffect(() => {
+    if (intent !== "Solana" || !sol.connected || !sol.publicKey) return;
+    const signMessage = sol.signMessage;
+    if (!signMessage) {
+      setError("This wallet can't sign messages. Try another wallet.");
+      setIntent(null);
+      void sol.disconnect();
+      return;
+    }
+    void prove(
+      "Solana",
+      sol.publicKey.toBase58(),
+      async (m) => bs58.encode(await signMessage(new TextEncoder().encode(m))),
+      () => sol.disconnect()
+    );
+  }, [intent, sol.connected, sol.publicKey, sol.signMessage, sol.disconnect, prove]);
+
+  // Solana: the picker was closed without connecting.
+  useEffect(() => {
+    if (intent === "Solana" && !solModal.visible && !sol.connecting && !sol.connected) {
+      const t = setTimeout(() => setIntent((i) => (i === "Solana" ? null : i)), 400);
+      return () => clearTimeout(t);
+    }
+  }, [intent, solModal.visible, sol.connecting, sol.connected]);
+
+  // Base: once connected, sign.
+  useEffect(() => {
+    if (intent !== "Base" || !evm.isConnected || !evm.address) return;
+    const address = evm.address;
+    void prove("Base", address, (message) => signMessageAsync({ message }), () => disconnectAsync());
+  }, [intent, evm.isConnected, evm.address, prove, signMessageAsync, disconnectAsync]);
+
+  // Base: the modal was closed without connecting.
+  useEffect(() => {
+    if (intent === "Base" && !appKitState.open && !evm.isConnected && !evm.isConnecting) {
+      const t = setTimeout(() => setIntent((i) => (i === "Base" ? null : i)), 400);
+      return () => clearTimeout(t);
+    }
+  }, [intent, appKitState.open, evm.isConnected, evm.isConnecting]);
+
+  const connect = useCallback(
+    async (chain: ChainName) => {
+      setError(null);
+      if (proofs.length >= MAX_WALLETS) return;
+      if (chain === "Solana") {
+        // Start from a clean slate so the picker always shows.
+        if (sol.connected) await sol.disconnect().catch(() => undefined);
+        setIntent("Solana");
+        solModal.setVisible(true);
+      } else {
+        if (!isBaseConfigured) return;
+        // wagmi may have silently reconnected a wallet from a past visit: drop it
+        // so the person picks the wallet they mean.
+        if (evm.isConnected) await disconnectAsync().catch(() => undefined);
+        setIntent("Base");
+        await appKit.open({ view: "Connect" });
+      }
+    },
+    [proofs.length, sol, solModal, evm.isConnected, disconnectAsync, appKit]
+  );
+
+  const remove = useCallback((address: string) => setProofs((l) => l.filter((p) => p.address !== address)), []);
+
+  return { proofs, connect, remove, signing, waiting: intent, error, setError, baseEnabled: isBaseConfigured };
+}

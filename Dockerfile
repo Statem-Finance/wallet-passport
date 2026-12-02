@@ -7,6 +7,12 @@ WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY web/ ./
+# Vite inlines VITE_* at build time. Railway passes service variables with these
+# names as build args automatically. Without the Reown id, Base wallets are off.
+ARG VITE_REOWN_PROJECT_ID=""
+ARG VITE_MWA_REMOTE_HOST=""
+ENV VITE_REOWN_PROJECT_ID=$VITE_REOWN_PROJECT_ID \
+    VITE_MWA_REMOTE_HOST=$VITE_MWA_REMOTE_HOST
 RUN npm run build
 
 # ── 2. Server ────────────────────────────────────────────────────────────────

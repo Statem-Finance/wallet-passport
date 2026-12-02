@@ -1,19 +1,27 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError, createWrap, detectChain, fmtDate, getProgrammes, type Programme } from "./api";
+import { useEffect, useState } from "react";
+import { ApiError, createWrap, fmtDate, getProgrammes, type Programme } from "./api";
 import { navigate } from "./App";
+import { WalletProviders } from "./wallets/Providers";
+import { MAX_WALLETS, useWalletProofs, type ChainName } from "./wallets/useWalletProofs";
 
-const MAX = 5;
 const STEPS = ["Reading balances at the cut-off", "Pricing assets at the day's close", "Comparing seven thresholds"];
 
-export function Landing() {
-  const [addresses, setAddresses] = useState<string[]>([""]);
+const short = (a: string) => `${a.slice(0, a.startsWith("0x") ? 6 : 4)}…${a.slice(-4)}`;
+
+export default function Landing() {
+  return (
+    <WalletProviders>
+      <LandingInner />
+    </WalletProviders>
+  );
+}
+
+function LandingInner() {
+  const w = useWalletProofs();
   const [showAddress, setShowAddress] = useState(false);
-  const [error, setError] = useState<{ message: string; index: number | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
-  const firstInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => firstInput.current?.focus(), []);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Steps advance on a timer while the single request runs; the last one holds
   // until the result is back.
@@ -28,32 +36,30 @@ export function Landing() {
     };
   }, [busy]);
 
-  const filled = addresses.map((a) => a.trim()).filter(Boolean);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (filled.length === 0) {
-      setError({ message: "Paste a Solana or Base address.", index: 0 });
-      return;
-    }
-    const bad = addresses.findIndex((a) => a.trim() && !detectChain(a));
-    if (bad >= 0) {
-      setError({ message: "That is not a Solana or Base address.", index: bad });
-      return;
-    }
-    setError(null);
+  async function make() {
+    setSubmitError(null);
     setBusy(true);
     try {
-      const id = await createWrap(filled, showAddress);
+      const id = await createWrap(w.proofs, showAddress);
       navigate(`/r/${id}`);
     } catch (err) {
-      const e2 = err instanceof ApiError ? err : new ApiError("Something went wrong. Try again.", "unknown");
-      // Map the server's index (over filled entries) back to the visible field.
-      const visible = e2.index == null ? null : addresses.findIndex((a) => a.trim() === filled[e2.index!]);
-      setError({ message: e2.message, index: visible });
+      const e = err instanceof ApiError ? err : new ApiError("Something went wrong. Try again.", "unknown");
+      // A rejected proof (expired, say) is dropped so the person can reconnect it.
+      if (e.code === "invalid_proof" && e.index != null) w.remove(w.proofs[e.index].address);
+      setSubmitError(e.message);
       setBusy(false);
     }
   }
+
+  const button = (chain: ChainName) => {
+    const disabled = !!w.signing || !!w.waiting || w.proofs.length >= MAX_WALLETS || (chain === "Base" && !w.baseEnabled);
+    const label = w.signing === chain ? "Check your wallet to sign…" : w.waiting === chain ? "Choose a wallet…" : `Connect ${chain} wallet`;
+    return (
+      <button type="button" className={w.proofs.length ? "btn btn-line" : "btn btn-ink"} style={{ width: "100%" }} disabled={disabled} onClick={() => w.connect(chain)}>
+        {w.proofs.length && w.signing !== chain && w.waiting !== chain ? `Add a ${chain} wallet` : label}
+      </button>
+    );
+  };
 
   return (
     <>
@@ -62,12 +68,12 @@ export function Landing() {
           <p className="eyebrow">2026 Wallet Passport</p>
           <h1 className="h1">Where could your wallet take you?</h1>
           <p className="lede">
-            Paste a wallet. See which published visa proof-of-funds thresholds it met on 30 November 2026, as a
+            Connect your wallet. See which published visa proof-of-funds thresholds it met on 30 November 2026, as a
             passport card you can post.
           </p>
           <ul className="checks small">
             <li>Stamps and a count. Never a balance, an amount or a token name.</li>
-            <li>No wallet connection, no account. Public on-chain data only.</li>
+            <li>One free signature proves the wallet is yours. No transaction, no fee, no account.</li>
             <li>Solana and Base. Up to five wallets, valued together.</li>
           </ul>
         </div>
@@ -76,7 +82,7 @@ export function Landing() {
             <div className="doc-bar" style={{ background: "var(--ink)", height: 6 }} />
             {busy ? (
               <div className="wp-form-body" aria-live="polite">
-                <p className="h3">Checking {filled.length === 1 ? "your wallet" : `${filled.length} wallets`}</p>
+                <p className="h3">Checking {w.proofs.length === 1 ? "your wallet" : `${w.proofs.length} wallets`}</p>
                 <ol className="wp-steps">
                   {STEPS.map((s, i) => (
                     <li key={s} className={i < step ? "done" : i === step ? "on" : ""}>
@@ -88,70 +94,50 @@ export function Landing() {
                 <p className="fine">Usually under a minute. Busy wallets take longer.</p>
               </div>
             ) : (
-              <form className="wp-form-body" onSubmit={submit} noValidate>
-                {addresses.map((value, i) => {
-                  const chain = detectChain(value);
-                  const invalid = error?.index === i;
-                  return (
-                    <div className="field" key={i}>
-                      <label htmlFor={`addr-${i}`}>{i === 0 ? "Wallet address" : `Wallet ${i + 1}`}</label>
-                      <div className="wp-addr">
-                        <input
-                          ref={i === 0 ? firstInput : undefined}
-                          id={`addr-${i}`}
-                          className="input mono"
-                          placeholder="Solana or Base address"
-                          autoComplete="off"
-                          spellCheck={false}
-                          value={value}
-                          aria-invalid={invalid}
-                          aria-describedby={invalid ? "addr-error" : undefined}
-                          onChange={(e) => {
-                            const next = [...addresses];
-                            next[i] = e.target.value;
-                            setAddresses(next);
-                            if (error?.index === i) setError(null);
-                          }}
-                        />
-                        {chain && <span className="pill pill-int wp-chain">{chain}</span>}
-                        {i > 0 && (
-                          <button
-                            type="button"
-                            className="wp-remove"
-                            aria-label={`Remove wallet ${i + 1}`}
-                            onClick={() => setAddresses(addresses.filter((_, j) => j !== i))}
-                          >
+              <div className="wp-form-body">
+                {w.proofs.length > 0 && (
+                  <div className="field">
+                    <label>{w.proofs.length === 1 ? "Your wallet" : `Your wallets (${w.proofs.length})`}</label>
+                    <ul className="wp-wallets">
+                      {w.proofs.map((p) => (
+                        <li key={p.address}>
+                          <span className="pill pill-live">Verified</span>
+                          <span className="mono">{short(p.address)}</span>
+                          <span className="fine">{p.chain}</span>
+                          <button type="button" className="wp-remove-sm" aria-label={`Remove ${short(p.address)}`} onClick={() => w.remove(p.address)}>
                             ×
                           </button>
-                        )}
-                      </div>
-                      {invalid && (
-                        <p className="wp-error" id="addr-error" role="alert">
-                          {error!.message}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-                {addresses.length < MAX && (
-                  <button type="button" className="wp-link" onClick={() => setAddresses([...addresses, ""])}>
-                    + Add another wallet
-                  </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
-                <label className="wp-toggle">
-                  <input type="checkbox" checked={showAddress} onChange={(e) => setShowAddress(e.target.checked)} />
-                  <span>Show my address on the card (first and last four characters)</span>
-                </label>
-                {error && error.index == null && (
+                <div className="wp-connect">
+                  {button("Solana")}
+                  {button("Base")}
+                </div>
+                {!w.baseEnabled && <p className="fine">Base wallets are not available on this build.</p>}
+                {(w.error || submitError) && (
                   <p className="wp-error" role="alert">
-                    {error.message}
+                    {w.error ?? submitError}
                   </p>
                 )}
-                <button className="btn btn-ink" type="submit" style={{ width: "100%" }}>
-                  Check my wallet
-                </button>
-                <p className="fine">Only public data is read. Nothing is signed and nothing leaves your wallet.</p>
-              </form>
+                {w.proofs.length > 0 && (
+                  <>
+                    <label className="wp-toggle">
+                      <input type="checkbox" checked={showAddress} onChange={(e) => setShowAddress(e.target.checked)} />
+                      <span>Show my address on the card (first and last four characters)</span>
+                    </label>
+                    <button type="button" className="btn btn-ink" style={{ width: "100%" }} onClick={make} disabled={!!w.signing || !!w.waiting}>
+                      Make my passport
+                    </button>
+                  </>
+                )}
+                <p className="fine">
+                  Your wallet asks you to sign a message. It is free and cannot move funds. Only public on-chain data is
+                  read.
+                </p>
+              </div>
             )}
           </div>
         </div>

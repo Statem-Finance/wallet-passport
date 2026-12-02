@@ -4,6 +4,7 @@ import { env } from "../env";
 import { cachedCard } from "../card/render";
 import { TooActiveError, ProviderError } from "../chains/types";
 import { DISCLAIMER } from "../wrap/copy";
+import { issueChallenge, ProofError } from "../proof";
 import { activeProgrammes, cardKey, cardModel, createWrap, getWrap, InputError, xPostFor } from "../wrap/service";
 
 export const STATEM_URL = "https://statem.finance/?utm_source=wrap2026&utm_medium=social&utm_campaign=wallet_passport";
@@ -22,13 +23,26 @@ export function wrapRouter(): Router {
     message: { error: "rate_limited", message: "Too many checks from this connection. Try again in a few minutes." },
   });
 
+  // Step 1: the message a wallet signs to prove ownership. Stateless and cheap,
+  // but limited separately so it can't be used to hammer the server.
+  const challengeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, limit: env.wrapRateLimit * 5, standardHeaders: "draft-7", legacyHeaders: false });
+  r.post("/wrap/challenge", challengeLimiter, (req, res) => {
+    try {
+      res.json(issueChallenge(env.addressHashSalt, req.body?.address));
+    } catch (err) {
+      if (err instanceof ProofError) return void res.status(400).json({ error: "invalid_address", message: err.message });
+      throw err;
+    }
+  });
+
+  // Step 2: signed proofs in, result id out. Bare addresses are not accepted.
   r.post("/wrap", limiter, async (req, res) => {
     try {
-      const id = await createWrap(req.body?.addresses, req.body?.showAddress === true);
+      const id = await createWrap(req.body?.proofs, req.body?.showAddress === true);
       res.status(201).json({ id });
     } catch (err) {
       if (err instanceof InputError) {
-        res.status(400).json({ error: "invalid_address", message: err.message, index: err.index ?? null });
+        res.status(400).json({ error: "invalid_proof", message: err.message, index: err.index ?? null });
       } else if (err instanceof TooActiveError) {
         res.status(422).json({
           error: "too_active",

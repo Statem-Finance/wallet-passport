@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Shell } from "./Shell";
-import { Landing } from "./Landing";
+// The landing page carries the wallet libraries; share links (/r/:id) never load them.
+const Landing = lazy(() => import("./Landing"));
 import { ResultPage } from "./ResultPage";
 
 /** Two routes: "/" and "/r/:id". Small enough not to need a router. */
@@ -23,5 +24,15 @@ export function App() {
     return () => window.removeEventListener("popstate", on);
   }, []);
   const r = route(path);
-  return <Shell>{r.name === "result" ? <ResultPage key={r.id} id={r.id} /> : <Landing />}</Shell>;
+  return (
+    <Shell>
+      {r.name === "result" ? (
+        <ResultPage key={r.id} id={r.id} />
+      ) : (
+        <Suspense fallback={<section className="row pad-lg"><div className="wp-skel" /></section>}>
+          <Landing />
+        </Suspense>
+      )}
+    </Shell>
+  );
 }

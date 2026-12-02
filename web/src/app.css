@@ -37,3 +37,20 @@
   .numeral { font-size: 64px; }
   .wp-nav .nav-act { display: none; }
 }
+.wp-connect { display: flex; flex-direction: column; gap: 10px; }
+.wp-wallets { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.wp-wallets li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: var(--bw) solid var(--ink); border-radius: var(--r); background: #fff; font-size: 14px; color: var(--ink); }
+.wp-wallets .fine { margin-left: auto; }
+.wp-remove-sm { border: 0; background: none; font-size: 18px; line-height: 1; cursor: pointer; color: var(--steel); padding: 0 2px; }
+.wp-remove-sm:hover { color: var(--ink); }
+/* Solana wallet picker in the Statem look. Prefixed with .wallet-adapter-modal so
+   these win over the library stylesheet, which loads later with the landing chunk. */
+.wallet-adapter-modal .wallet-adapter-modal-wrapper { background: #fff; color: var(--ink); border: var(--bw) solid var(--ink); border-radius: var(--r); box-shadow: var(--sh); font-family: var(--sans); }
+.wallet-adapter-modal .wallet-adapter-modal-title { color: var(--ink); font-weight: 700; }
+.wallet-adapter-modal .wallet-adapter-modal-list .wallet-adapter-button { color: var(--ink); background: transparent; font-family: var(--sans); font-weight: 500; }
+.wallet-adapter-modal .wallet-adapter-modal-list .wallet-adapter-button:not([disabled]):hover { background: var(--cream); }
+.wallet-adapter-modal .wallet-adapter-modal-list .wallet-adapter-button span { color: var(--steel); }
+.wallet-adapter-modal .wallet-adapter-modal-button-close { background: var(--cream); }
+.wallet-adapter-modal .wallet-adapter-modal-button-close svg { fill: var(--ink); }
+.wallet-adapter-modal .wallet-adapter-modal-list-more { color: var(--ink); }
+.wallet-adapter-modal .wallet-adapter-modal-list-more svg { fill: var(--ink); }

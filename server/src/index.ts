@@ -3,7 +3,8 @@ import path from "node:path";
 import express from "express";
 import { env } from "./env";
 import { wrapRouter } from "./routes/wrap";
-import { shareRouter } from "./routes/share";
+import { pagesRouter } from "./routes/pages";
+import { seoRouter } from "./routes/seo";
 import { prisma } from "./wrap/service";
 import { closeRenderer } from "./card/render";
 import { insertMissingProgrammes } from "./seed";
@@ -16,13 +17,20 @@ export function createApp() {
 
   app.get("/health", (_req, res) => void res.json({ ok: true }));
   app.use(wrapRouter());
-  app.use(shareRouter());
+  app.use(seoRouter());
+  // "/" and "/r/:id", sent with meta tags and crawler-readable content.
+  app.use(pagesRouter());
 
-  // The built frontend, served from the same origin (wrap.statem.finance).
+  // The built frontend's assets, served from the same origin (wrap.statem.finance).
+  // Hashed bundles are immutable; everything else gets a short cache.
   if (env.webDist && fs.existsSync(path.join(env.webDist, "index.html"))) {
-    app.use(express.static(env.webDist, { index: false, maxAge: "1h" }));
-    const index = fs.readFileSync(path.join(env.webDist, "index.html"), "utf8");
-    app.get("/", (_req, res) => void res.type("html").send(index));
+    app.use(
+      express.static(env.webDist, {
+        index: false,
+        setHeaders: (res, file) =>
+          res.set("Cache-Control", file.includes(`${path.sep}assets${path.sep}index-`) || /-[A-Za-z0-9_-]{8}\.(js|css)$/.test(file) ? "public, max-age=31536000, immutable" : "public, max-age=3600"),
+      })
+    );
   }
   return app;
 }

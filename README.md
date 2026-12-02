@@ -1,7 +1,7 @@
 # Wallet Passport (wrap.statem.finance)
 
-"Where could your wallet take you?" — paste a Solana or Base wallet, get a
-passport-style card showing which of seven published visa proof-of-funds
+"Where could your wallet take you?" — connect a Solana or Base wallet and sign
+a free message to prove it's yours, then get a passport-style card showing which of seven published visa proof-of-funds
 thresholds it met on 30 November 2026. Spec:
 `docs/feature/pyle/where-does-your-wallet-take-you/spec.md`.
 
@@ -26,6 +26,8 @@ cd ../server && npm run dev          # http://localhost:3002
 ```
 
 For frontend work, run `npm run dev` in `web/` too (port 8082, proxies the API).
+`web/.env` needs `VITE_REOWN_PROJECT_ID` (copy it from `solana-statement-pro/.env`)
+for Base wallets; Solana works without it.
 
 Production startup: `npm start` applies migrations, inserts any missing
 programme rows (never overwrites existing ones), then serves. Deploying:
@@ -38,10 +40,13 @@ rewind, card contents). `npm run typecheck` / `npm run build` in each folder.
 
 | | |
 | --- | --- |
-| `POST /wrap` | `{ addresses: string[1..5], showAddress?: boolean }` → `{ id }`. Rate-limited per IP. Errors: 400 `invalid_address` (with `index`), 422 `too_active`, 502 `provider_unavailable` |
+| `POST /wrap/challenge` | `{ address }` → `{ chain, address, message, token, expiresAt }`. The free message the wallet signs. Stateless: `token` is an HMAC of the message; valid 10 minutes |
+| `POST /wrap` | `{ proofs: [{ address, message, token, signature }] (1..5), showAddress?: boolean }` → `{ id }`. **Bare addresses are refused.** Solana signatures are base58 ed25519; Base are 0x hex, checked offline (plain wallets) or via ERC-1271/6492 on Base (smart wallets). Rate-limited per IP. Errors: 400 `invalid_proof` (with `index`), 422 `too_active`, 502 `provider_unavailable` |
 | `GET /wrap/:id` | Stamps, count, next threshold + progress, year line state, copy, share links, disclaimer |
 | `GET /wrap/:id/card.png` | 1600×900 card. Cached as a file per (id, year-line state) |
-| `GET /r/:id` | Share page: `index.html` with og/twitter `summary_large_image` tags injected |
+| `GET /` | Landing page, sent with meta tags, JSON-LD (WebApplication + FAQPage) and readable content for crawlers that run no JavaScript |
+| `GET /r/:id` | Share page: og/twitter `summary_large_image` tags, readable result, `noindex` (fetchable, never a search result) |
+| `GET /robots.txt`, `/sitemap.xml`, `/llms.txt`, `/og.png` | Crawl policy (everyone allowed, AI agents named), sitemap, plain-text summary for AI agents, landing preview image |
 | `GET /programmes` | The live ladder with sources and check dates |
 
 ## How a result is computed
