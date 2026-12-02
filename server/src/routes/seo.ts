@@ -24,17 +24,20 @@ export const AI_CRAWLERS = [
   // OpenAI (training, ChatGPT search, ChatGPT browsing on a user's request)
   "GPTBot", "OAI-SearchBot", "ChatGPT-User",
   // Anthropic (training, Claude search, Claude fetching on a user's request)
-  "ClaudeBot", "Claude-SearchBot", "Claude-User", "anthropic-ai",
+  "ClaudeBot", "Claude-SearchBot", "Claude-User", "Claude-Web", "anthropic-ai",
   // xAI / Grok
   "GrokBot", "xAI-Bot", "Grok",
   // DeepSeek
-  "DeepSeekBot",
+  "DeepSeekBot", "DeepSeek",
   // Perplexity
   "PerplexityBot", "Perplexity-User",
-  // Google (Gemini / AI Overviews use this token), Apple, Microsoft, Meta
-  "Google-Extended", "Applebot", "Applebot-Extended", "Bingbot", "meta-externalagent", "Meta-ExternalFetcher",
+  // Google: Googlebot feeds Search and AI Overviews; Google-Extended is the
+  // Gemini token; the rest are Gemini/NotebookLM/Vertex fetchers.
+  "Googlebot", "Google-Extended", "GoogleOther", "Gemini-Deep-Research", "Google-NotebookLM", "Google-CloudVertexBot",
+  // Apple, Microsoft, Meta
+  "Applebot", "Applebot-Extended", "Bingbot", "meta-externalagent", "Meta-ExternalFetcher",
   // Others
-  "Amazonbot", "MistralAI-User", "DuckAssistBot", "cohere-ai", "YouBot", "CCBot", "Bytespider",
+  "Amazonbot", "MistralAI-User", "Diffbot", "PetalBot", "DuckAssistBot", "cohere-ai", "YouBot", "CCBot", "Bytespider",
 ];
 
 export function robotsTxt(publicUrl: string): string {
@@ -106,6 +109,10 @@ For a document an embassy, landlord or bank can verify, Statem issues KYC-bound,
 `;
 }
 
+// Stable lastmod: the day this build started, not "today" on every request
+// (search engines learn to ignore a lastmod that always changes).
+const STARTED = new Date().toISOString().slice(0, 10);
+
 export const SAMPLE_CARD_ID = "og-sample";
 
 export function seoRouter(): Router {
@@ -116,8 +123,10 @@ export function seoRouter(): Router {
   });
 
   r.get("/sitemap.xml", (_req, res) => {
-    res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(sitemapXml(env.publicUrl, new Date().toISOString().slice(0, 10)));
+    res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(sitemapXml(env.publicUrl, STARTED));
   });
+
+  r.get("/favicon.ico", (_req, res) => void res.redirect(301, "/assets/statem-mark.png"));
 
   r.get("/llms.txt", async (_req, res) => {
     const list = await activeProgrammes();
