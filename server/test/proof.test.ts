@@ -43,7 +43,7 @@ describe("wallet ownership proof", () => {
 
   it("rejects a message Statem did not issue, or one edited after issue", async () => {
     const w = solanaWallet();
-    const forged = `Statem Wallet Passport\n\nWallet: ${w.address}\nChain: Solana\nIssued: ${new Date().toISOString()}\nNonce: 00`;
+    const forged = `Statem Wallet Wrap\n\nWallet: ${w.address}\nChain: Solana\nIssued: ${new Date().toISOString()}\nNonce: 00`;
     await expect(verifyProof(SECRET, { address: w.address, message: forged, token: "ab".repeat(32), signature: w.sign(forged) }, NO_RPC)).rejects.toThrow(/not issued/);
     const p = await solanaProof();
     await expect(verifyProof("another-server-secret", p, NO_RPC)).rejects.toThrow(/not issued/);

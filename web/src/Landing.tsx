@@ -4,7 +4,7 @@ import { navigate } from "./App";
 import { WalletProviders } from "./wallets/Providers";
 import { MAX_WALLETS, useWalletProofs, type ChainName } from "./wallets/useWalletProofs";
 
-const STEPS = ["Reading balances at the cut-off", "Pricing assets at the day's close", "Comparing seven thresholds"];
+const STEPS = ["Reading balances at the cut-off", "Pricing assets at the day's close", "Finding where it could take you"];
 
 const short = (a: string) => `${a.slice(0, a.startsWith("0x") ? 6 : 4)}…${a.slice(-4)}`;
 
@@ -65,14 +65,14 @@ function LandingInner() {
     <>
       <section className="row cells c-hero">
         <div className="pad-lg stack gap-24 center">
-          <p className="eyebrow">2026 Wallet Passport</p>
+          <p className="eyebrow">2026 Wallet Wrap</p>
           <h1 className="h1">Where could your wallet take you?</h1>
           <p className="lede">
-            Connect your wallet. See which published visa proof-of-funds thresholds it met on 30 November 2026, as a
-            passport card you can post.
+            Create a wrap from your wallet and see where it could take you. We compare what it held on 30 November 2026
+            with the funds seven visas ask for.
           </p>
           <ul className="checks small">
-            <li>Stamps and a count. Never a balance, an amount or a token name.</li>
+            <li>Your wrap shows destinations. Never a balance, an amount or a token name.</li>
             <li>One free signature proves the wallet is yours. No transaction, no fee, no account.</li>
             <li>Solana and Base. Up to five wallets, valued together.</li>
           </ul>
@@ -82,7 +82,7 @@ function LandingInner() {
             <div className="doc-bar" style={{ background: "var(--ink)", height: 6 }} />
             {busy ? (
               <div className="wp-form-body" aria-live="polite">
-                <p className="h3">Checking {w.proofs.length === 1 ? "your wallet" : `${w.proofs.length} wallets`}</p>
+                <p className="h3">Wrapping {w.proofs.length === 1 ? "your wallet" : `${w.proofs.length} wallets`}</p>
                 <ol className="wp-steps">
                   {STEPS.map((s, i) => (
                     <li key={s} className={i < step ? "done" : i === step ? "on" : ""}>
@@ -131,10 +131,10 @@ function LandingInner() {
                   <>
                     <label className="wp-toggle">
                       <input type="checkbox" checked={showAddress} onChange={(e) => setShowAddress(e.target.checked)} />
-                      <span>Show my address on the card (first and last four characters)</span>
+                      <span>Show my address on my wrap (first and last four characters)</span>
                     </label>
                     <button type="button" className="btn btn-ink" style={{ width: "100%" }} onClick={make} disabled={!!w.signing || !!w.waiting}>
-                      Make my passport
+                      Create my wrap
                     </button>
                   </>
                 )}
@@ -152,8 +152,8 @@ function LandingInner() {
         <div className="pad-sm stack gap-12">
           <p className="h3">One rule</p>
           <p className="small">
-            A stamp is earned when the wallet's counted value on the cut-off date is at or above the published
-            threshold. The same rule for every programme.
+            A destination makes your wrap when your wallet's counted value on the cut-off date is at or above its
+            published funds threshold. The same rule for all seven.
           </p>
         </div>
         <div className="pad-sm stack gap-12">
@@ -185,10 +185,11 @@ function Ladder() {
   return (
     <section className="row pad-lg stack gap-32">
       <div className="stack gap-16">
-        <p className="eyebrow">The thresholds</p>
-        <h2 className="h2">Seven published proof-of-funds thresholds</h2>
+        <p className="eyebrow">The destinations</p>
+        <h2 className="h2">Seven places your wallet could take you</h2>
         <p className="body" style={{ maxWidth: 720 }}>
-          All seven are savings-based, the only kind a wallet balance can honestly be compared to. Thresholds are
+          Each has a published proof-of-funds threshold based on savings, the only kind a wallet balance can honestly
+          be compared to. Thresholds are
           stored in local currency and converted at the cut-off date's exchange rate. The Schengen rows assume a
           14-day trip.
         </p>
@@ -197,9 +198,9 @@ function Ladder() {
         <table className="tbl">
           <thead>
             <tr>
-              <th>Programme</th>
+              <th>Destination</th>
               <th>Published threshold</th>
-              <th>Basis on the card</th>
+              <th>Basis on your wrap</th>
               <th>Source</th>
             </tr>
           </thead>

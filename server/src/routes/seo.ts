@@ -42,7 +42,7 @@ export const AI_CRAWLERS = [
 
 export function robotsTxt(publicUrl: string): string {
   return [
-    "# Statem Wallet Passport. Everything here may be crawled, including by AI agents.",
+    "# Statem Wallet Wrap. Everything here may be crawled, including by AI agents.",
     "# Personal result pages (/r/...) are fetchable but marked noindex in their HTML.",
     "",
     "User-agent: *",
@@ -78,21 +78,21 @@ export interface ProgrammeLine {
 }
 
 export function llmsTxt(publicUrl: string, programmes: ProgrammeLine[]): string {
-  return `# Statem Wallet Passport
+  return `# Statem Wallet Wrap
 
-> A free tool from Statem (https://statem.finance). A person connects their own Solana or Base wallet, signs a free message to prove they own it, and receives a passport-style card showing which of seven published visa proof-of-funds thresholds the wallet met on ${longDate(CUTOFF)} (23:59 UTC). The card shows stamps and a count, never a balance.
+> A free tool from Statem (https://statem.finance). A person connects their own Solana or Base wallet, signs a free message to prove they own it, and gets a wrap: a card of the destinations their wallet could take them to. A destination is counted when the wallet met its published visa proof-of-funds threshold on ${longDate(CUTOFF)} (23:59 UTC). There are seven. The wrap never shows a balance.
 
 ## What it does
 
 - Connect a Solana or Base wallet (up to five, valued together) and sign a gasless message. No transaction, no fee, no account.
-- The wallet's counted value at the cut-off is compared with each threshold. A stamp is earned when the value is at or above the threshold.
+- The wallet's counted value at the cut-off is compared with each threshold. A destination is counted when the value is at or above its threshold.
 - Counted: SOL, ETH on Base, known stablecoins, staked SOL and liquid staking tokens, and other tokens only when two independent price sources (CoinGecko and DefiLlama) agree on a liquid price. Not counted: NFTs, illiquid or unpriced tokens, DeFi positions.
 - Thresholds are stored in local currency and converted at the cut-off date's exchange rate.
 - The result is a shareable card image and a link. No balances or raw addresses are stored.
 
-## The seven thresholds
+## The seven destinations
 
-${programmes.map((p) => `- ${p.name}: ${p.publishedRule}. Basis on the card: ${p.basisNote}. Source: [${p.sourceName}](${p.sourceUrl}), checked ${p.verifiedDate}.`).join("\n")}
+${programmes.map((p) => `- ${p.name}: ${p.publishedRule}. Basis on the wrap: ${p.basisNote}. Source: [${p.sourceName}](${p.sourceUrl}), checked ${p.verifiedDate}.`).join("\n")}
 
 The four Schengen rows assume a 14-day trip. The UK and Canada rows cover living costs only, not tuition.
 
@@ -104,7 +104,7 @@ For a document an embassy, landlord or bank can verify, Statem issues KYC-bound,
 
 ## Links
 
-- Check a wallet: ${publicUrl}/
+- Create a wrap: ${publicUrl}/
 - Statem: https://statem.finance
 `;
 }
@@ -147,9 +147,9 @@ export function seoRouter(): Router {
     const list = await activeProgrammes();
     const png = await cachedCard(env.cardDir, SAMPLE_CARD_ID, () => ({
       headline: "Where could your wallet take you?",
-      progressLine: "Seven visa proof-of-funds thresholds. One date.",
+      progressLine: "Seven destinations, by visa funds threshold.",
       progressPercent: null,
-      yearLine: "Connect your wallet at wrap.statem.finance",
+      yearLine: "Create your wrap at wrap.statem.finance",
       stamps: ladderOrder(list).slice(0, 7).map((p, i) => ({ country: p.country, label: p.stampLabel, earned: i < 4 })),
       met: 4,
       total: list.length,

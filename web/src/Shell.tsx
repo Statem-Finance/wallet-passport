@@ -8,11 +8,11 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="frame">
         <header className="nav row">
           <div className="nav-cells wp-nav">
-            <a className="nav-logo" href="/" aria-label="Wallet Passport home">
+            <a className="nav-logo" href="/" aria-label="Wallet Wrap home">
               <img src="/assets/statem-mark.png" alt="Statem" />
             </a>
             <div className="nav-links">
-              <span className="pill pill-ink">2026 Wallet Passport</span>
+              <span className="pill pill-ink">2026 Wallet Wrap</span>
             </div>
             <div className="nav-act">
               <a className="btn btn-ink btn-sm" href={STATEM}>
@@ -35,7 +35,7 @@ export function Shell({ children }: { children: ReactNode }) {
               </p>
             </div>
             <p style={{ fontSize: 12, lineHeight: 1.7, maxWidth: 640 }}>
-              The Wallet Passport is an unverified check of public wallet data. It is not a Statem financial statement,
+              The Wallet Wrap is an unverified check of public wallet data. It is not a Statem financial statement,
               not immigration advice, and not a determination of visa eligibility. Statem is not a bank or a regulated
               financial institution.
             </p>

@@ -8,22 +8,19 @@ export interface CopyInput {
   nextName: string | null;
   nextCountry: string | null;
   progressPercent: number | null;
-  /** Stamps gained since 1 January; null when unknown. */
+  /** Destinations gained since 1 January; null when unknown. */
   yearGain: number | null;
 }
 
-const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
-const word = (n: number) => WORDS[n] ?? String(n);
-
 export function headline(c: CopyInput): string {
-  if (c.met === 0 && c.progressPercent != null) return `My wallet is ${c.progressPercent}% of the way to its first stamp.`;
-  return `My wallet met ${c.met} of ${c.total} proof-of-funds thresholds.`;
+  if (c.met === 0 && c.progressPercent != null) return `My wallet is ${c.progressPercent}% of the way to its first destination.`;
+  return `My wallet could take me to ${c.met} of ${c.total} destinations.`;
 }
 
 export function progressLine(c: CopyInput): string {
-  if (c.nextName == null) return `Every threshold on the list, met.`;
-  if (c.met === 0) return `First stamp: ${c.nextName}.`;
-  return `Next: ${c.nextName}, ${c.progressPercent}% of the way.`;
+  if (c.nextName == null) return `Every funds threshold on the list, met.`;
+  if (c.met === 0) return `First stop: ${c.nextName}.`;
+  return `Next stop: ${c.nextName}, ${c.progressPercent}% of the way.`;
 }
 
 /** Null means "omit the line" (unknown, or nothing gained). */
@@ -35,14 +32,14 @@ export function yearLine(c: CopyInput): string | null {
 /** Pre-filled X post. `pick` chooses the variant (0–2); callers pass a random int. */
 export function xPost(c: CopyInput, link: string, pick: number): string {
   if (c.met === 0) {
-    return `My wallet is ${c.progressPercent ?? 0}% of the way to its first stamp. 2027 has work to do. ${link}`;
+    return `My wallet is ${c.progressPercent ?? 0}% of the way to its first destination. 2027 has work to do. ${link}`;
   }
   const variants = [
-    `My wallet met ${c.met} of ${c.total} visa proof-of-funds thresholds in 2026. Where could yours take you? ${link}`,
+    `Going by visa funds thresholds, my wallet could take me to ${c.met} of ${c.total} destinations. Where could yours take you? ${link}`,
     c.nextCountry
-      ? `Ran my wallet against ${word(c.total)} visa funds thresholds. ${c.met} of ${c.total}. Next stop: ${c.nextCountry}. ${link}`
+      ? `I wrapped my wallet: ${c.met} of ${c.total} visa funds thresholds met. Next stop: ${c.nextCountry}. ${link}`
       : null,
-    `2026 wallet passport: ${c.met} stamp${c.met === 1 ? "" : "s"}. Check yours. ${link}`,
+    `My 2026 wallet wrap: ${c.met} destination${c.met === 1 ? "" : "s"}. Create yours. ${link}`,
   ].filter((v): v is string => v != null);
   return variants[Math.abs(pick) % variants.length];
 }

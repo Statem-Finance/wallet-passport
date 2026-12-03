@@ -47,11 +47,11 @@ export function ResultPage({ id }: { id: string }) {
     return (
       <section className="row pad-lg stack gap-24">
         <p className="eyebrow">Not found</p>
-        <h1 className="h1 md">This passport does not exist</h1>
-        <p className="lede">The link may be mistyped. You can check any Solana or Base wallet in under a minute.</p>
+        <h1 className="h1 md">This wrap does not exist</h1>
+        <p className="lede">The link may be mistyped. You can create a wrap from your own Solana or Base wallet in under a minute.</p>
         <div className="btns">
           <button className="btn btn-ink" onClick={() => navigate("/")}>
-            Check a wallet
+            Create my wrap
           </button>
         </div>
       </section>
@@ -66,7 +66,7 @@ export function ResultPage({ id }: { id: string }) {
     <>
       <section className="row cells c-21">
         <div className="pad wp-cardcell">
-          <p className="eyebrow">2026 Wallet Passport · as of {fmtDate(wrap.cutoff.slice(0, 10))}</p>
+          <p className="eyebrow">2026 Wallet Wrap · as of {fmtDate(wrap.cutoff.slice(0, 10))}</p>
           <div className="wp-cardframe">
             {!imgLoaded && <div className="wp-skel wp-skel-card" aria-hidden />}
             <img
@@ -92,7 +92,7 @@ export function ResultPage({ id }: { id: string }) {
               {wrap.met}/{wrap.total}
             </p>
             <p className="h3" style={{ marginTop: 10 }}>
-              Stamps
+              Destinations
             </p>
           </div>
           <p className="body">
@@ -103,7 +103,7 @@ export function ResultPage({ id }: { id: string }) {
             <a className="btn btn-ink" href={postUrl} target="_blank" rel="noreferrer">
               Post on X
             </a>
-            <a className="btn btn-line" href={imgSrc} download={`statem-wallet-passport-${wrap.id}.png`}>
+            <a className="btn btn-line" href={imgSrc} download={`statem-wallet-wrap-${wrap.id}.png`}>
               Download image
             </a>
           </div>
@@ -111,8 +111,8 @@ export function ResultPage({ id }: { id: string }) {
             <div className="wp-notice">
               <p className="h3">Before you post</p>
               <p className="small">
-                A stamp reveals a floor. The {highest.name} stamp tells anyone who sees it that this wallet held at
-                least {highest.basisNote.match(/[A-Z]{3} [\d,.]+/)?.[0] ?? highest.basisNote} on 30 November 2026.
+                A destination reveals a floor. {highest.name} on your wrap tells anyone who sees it that this wallet held
+                at least {highest.basisNote.match(/[A-Z]{3} [\d,.]+/)?.[0] ?? highest.basisNote} on 30 November 2026.
               </p>
             </div>
           )}
@@ -121,10 +121,10 @@ export function ResultPage({ id }: { id: string }) {
 
       <section className="row cells c-side">
         <div className="pad stack gap-16">
-          <p className="eyebrow">The stamps</p>
-          <h2 className="h2">What this card measured</h2>
+          <p className="eyebrow">The destinations</p>
+          <h2 className="h2">How this wrap was made</h2>
           <p className="small">
-            Each stamp compares the wallet's counted value on 30 November 2026 with one published threshold. Real
+            Each destination compares the wallet's counted value on 30 November 2026 with one published visa funds threshold. Real
             applications ask for funds held over a period, about three months for the Thailand DTV and 28 days for the
             UK Student route. This check uses a single date.
           </p>
@@ -142,7 +142,7 @@ export function ResultPage({ id }: { id: string }) {
                     <span className={s.met ? "pill pill-live" : "pill pill-plan"}>{s.met ? "Met" : "Not met"}</span>
                   </div>
                   <p className="small">
-                    {s.publishedRule}. Card basis: {s.basisNote}.
+                    {s.publishedRule}. Wrap basis: {s.basisNote}.
                   </p>
                   <p className="fine">
                     Source:{" "}
@@ -162,10 +162,10 @@ export function ResultPage({ id }: { id: string }) {
       <section className="row cells c2 bg-ink">
         <div className="pad-lg stack gap-24">
           <p className="eyebrow">The verified version</p>
-          <h2 className="h2">An embassy needs more than a card.</h2>
+          <h2 className="h2">An embassy needs more than a wrap.</h2>
           <p className="body">
             A Statem financial statement is KYC-bound, cryptographically sealed and verifiable by anyone the document is
-            shown to. This card is none of those things.
+            shown to. This wrap is none of those things.
           </p>
         </div>
         <div className="pad-lg stack gap-16" style={{ justifyContent: "center" }}>
@@ -173,7 +173,7 @@ export function ResultPage({ id }: { id: string }) {
             Get the verified statement
           </a>
           <button className="btn btn-ghost-w" onClick={() => navigate("/")}>
-            Check another wallet
+            Wrap another wallet
           </button>
         </div>
       </section>

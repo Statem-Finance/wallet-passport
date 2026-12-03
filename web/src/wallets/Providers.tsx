@@ -19,7 +19,7 @@ import "@solana/wallet-adapter-react-ui/styles.css";
 // optionally enables the QR flow for desktop/iOS (same as the main site).
 const remoteHostAuthority = (import.meta.env.VITE_MWA_REMOTE_HOST as string | undefined)?.trim();
 registerMwa({
-  appIdentity: { name: "Statem Wallet Passport", uri: window.location.origin, icon: "assets/statem-mark.png" },
+  appIdentity: { name: "Statem Wallet Wrap", uri: window.location.origin, icon: "assets/statem-mark.png" },
   authorizationCache: createDefaultAuthorizationCache(),
   chains: ["solana:mainnet"],
   chainSelector: createDefaultChainSelector(),

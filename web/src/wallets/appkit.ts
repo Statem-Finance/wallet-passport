@@ -18,8 +18,8 @@ if (isBaseConfigured) {
     networks,
     projectId,
     metadata: {
-      name: "Statem Wallet Passport",
-      description: "Which visa proof-of-funds thresholds did your wallet meet in 2026?",
+      name: "Statem Wallet Wrap",
+      description: "Create a wrap from your wallet and see where it could take you.",
       url: window.location.origin,
       icons: [`${window.location.origin}/assets/statem-mark.png`],
     },

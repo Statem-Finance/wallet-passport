@@ -46,7 +46,7 @@ const stamp = (secret: string, message: string) =>
 /** Pure: the exact text the wallet shows and signs. */
 export function challengeMessage(chain: ChainId, address: string, issuedAt: Date, nonce: string): string {
   return [
-    "Statem Wallet Passport",
+    "Statem Wallet Wrap",
     "",
     "Sign to prove you own this wallet. This is free: it does not send a transaction or move any funds.",
     "",

@@ -1,8 +1,9 @@
-# Wallet Passport (wrap.statem.finance)
+# Wallet Wrap (wrap.statem.finance)
 
 "Where could your wallet take you?" — connect a Solana or Base wallet and sign
-a free message to prove it's yours, then get a passport-style card showing which of seven published visa proof-of-funds
-thresholds it met on 30 November 2026. Spec:
+a free message to prove it's yours, then get a wrap: a card of the places your wallet could take you, based on which of
+seven published visa proof-of-funds thresholds it met on 30 November 2026. (Formerly "Wallet Passport"; the folder,
+service and UTM names keep the old name.) Spec:
 `docs/feature/pyle/where-does-your-wallet-take-you/spec.md`.
 
 A separate app and a separate Railway service, so a traffic spike cannot touch

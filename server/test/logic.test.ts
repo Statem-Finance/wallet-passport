@@ -46,16 +46,16 @@ describe("ladder", () => {
 
 describe("copy", () => {
   const base: copy.CopyInput = { met: 5, total: 7, nextName: "Thailand DTV", nextCountry: "Thailand", progressPercent: 62, yearGain: 2 };
-  it("matches the spec's sentences", () => {
-    expect(copy.headline(base)).toBe("My wallet met 5 of 7 proof-of-funds thresholds.");
-    expect(copy.progressLine(base)).toBe("Next: Thailand DTV, 62% of the way.");
+  it("says where the wallet could go", () => {
+    expect(copy.headline(base)).toBe("My wallet could take me to 5 of 7 destinations.");
+    expect(copy.progressLine(base)).toBe("Next stop: Thailand DTV, 62% of the way.");
     expect(copy.yearLine(base)).toBe("2 new destinations in 2026.");
-    expect(copy.xPost(base, "L", 1)).toBe("Ran my wallet against seven visa funds thresholds. 5 of 7. Next stop: Thailand. L");
+    expect(copy.xPost(base, "L", 1)).toBe("I wrapped my wallet: 5 of 7 visa funds thresholds met. Next stop: Thailand. L");
   });
   it("has a self-aware zero state", () => {
     const zero = { ...base, met: 0, nextName: "Germany, short stay", nextCountry: "Germany", progressPercent: 40, yearGain: 0 };
-    expect(copy.headline(zero)).toBe("My wallet is 40% of the way to its first stamp.");
-    expect(copy.xPost(zero, "L", 0)).toBe("My wallet is 40% of the way to its first stamp. 2027 has work to do. L");
+    expect(copy.headline(zero)).toBe("My wallet is 40% of the way to its first destination.");
+    expect(copy.xPost(zero, "L", 0)).toBe("My wallet is 40% of the way to its first destination. 2027 has work to do. L");
     expect(copy.yearLine(zero)).toBeNull();
   });
   it("never uses the forbidden words in anything a card or post can say", () => {
@@ -127,8 +127,8 @@ describe("solana rewind", () => {
 describe("card", () => {
   it("never prints an amount or currency, and carries the footer", () => {
     const html = renderCardHtml({
-      headline: "My wallet met 5 of 7 proof-of-funds thresholds.",
-      progressLine: "Next: Thailand DTV, 62% of the way.",
+      headline: "My wallet could take me to 5 of 7 destinations.",
+      progressLine: "Next stop: Thailand DTV, 62% of the way.",
       progressPercent: 62,
       yearLine: null,
       stamps: PROGRAMMES.map((p, i) => ({ country: p.country, label: p.stampLabel, earned: i < 5 })),

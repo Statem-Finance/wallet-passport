@@ -102,10 +102,10 @@ h1{font-weight:700;font-size:60px;line-height:1.04;letter-spacing:.01em;text-tra
 .foot{background:#0D1117;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 48px;font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:500;letter-spacing:.14em}
 .foot b{font-weight:700}
 </style></head><body><div class="card">
-<div class="top"><img src="${markUri}" alt="STATEM"><span class="tag">2026 WALLET PASSPORT</span></div>
+<div class="top"><img src="${markUri}" alt="STATEM"><span class="tag">2026 WALLET WRAP</span></div>
 <div class="mid">
 <div class="main">
-<h1>${esc(m.headline).replace(/proof-of-funds/g, '<span style="white-space:nowrap">proof-of-funds</span>')}</h1>
+<h1>${esc(m.headline).replace(/\d+ of \d+/, '<span style="white-space:nowrap">$&</span>')}</h1>
 <div class="stamps">${m.stamps.map(stamp).join("")}</div>
 <div class="lines">
 <div class="prog">${pct != null ? `<span class="bar"><i style="width:${Math.max(2, pct)}%"></i></span>` : ""}<span>${esc(m.progressLine)}</span></div>
@@ -113,8 +113,8 @@ ${m.yearLine ? `<div class="year">${esc(m.yearLine)}</div>` : ""}
 </div>
 </div>
 <div class="side">
-<div class="count">${m.met}<span style="font-weight:500;color:#374151">/${m.total}</span><small>STAMPS</small></div>
-<div style="display:flex;flex-direction:column;gap:18px">${m.displayAddress ? `<span class="addr">${esc(m.displayAddress)}</span>` : ""}<span class="note">${m.total} PUBLISHED VISA<br>FUNDS THRESHOLDS.<br>ONE DATE. NO BALANCES.</span></div>
+<div class="count">${m.met}<span style="font-weight:500;color:#374151">/${m.total}</span><small>DESTINATIONS</small></div>
+<div style="display:flex;flex-direction:column;gap:18px">${m.displayAddress ? `<span class="addr">${esc(m.displayAddress)}</span>` : ""}<span class="note">BASED ON PUBLISHED<br>VISA FUNDS<br>THRESHOLDS.<br>ONE DATE. NO BALANCES.</span></div>
 </div>
 </div>
 <div class="foot"><span>UNVERIFIED CHECK. AS OF ${esc(m.cutoffLabel)}.</span><b>STATEM.FINANCE</b></div>

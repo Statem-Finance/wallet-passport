@@ -32,7 +32,7 @@ describe("sitemap.xml", () => {
 describe("llms.txt", () => {
   it("summarises the tool, lists every threshold with its source, and carries the disclaimer", () => {
     const txt = llmsTxt(U, ladderOrder(programmes).map((p) => ({ ...p, verifiedDate: "2026-12-02" })));
-    expect(txt.startsWith("# Statem Wallet Passport")).toBe(true);
+    expect(txt.startsWith("# Statem Wallet Wrap")).toBe(true);
     for (const p of PROGRAMMES) expect(txt).toContain(p.name);
     expect(txt).toContain("not a determination of visa eligibility");
     expect(txt).not.toMatch(/qualifies|approved/i);
@@ -62,7 +62,7 @@ describe("crawler-readable pages", () => {
       year: { status: "done", gained: null, line: null },
       displayAddress: null,
       chains: ["solana"],
-      copy: { headline: "My wallet met 1 of 7 proof-of-funds thresholds.", progressLine: "Next: x." },
+      copy: { headline: "My wallet could take me to 1 of 7 destinations.", progressLine: "Next: x." },
       createdAt: "",
     } as unknown as PublicResult;
     const html = resultBody(w);

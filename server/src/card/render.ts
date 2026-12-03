@@ -44,11 +44,14 @@ export async function renderCardPng(model: CardModel): Promise<Buffer> {
   });
 }
 
+/** Bump when the card's wording or design changes, so cached files are redrawn. */
+const CARD_VERSION = 2;
+
 const inflight = new Map<string, Promise<Buffer>>();
 
 /** Cached card for `key`; renders and writes it on first request. */
 export async function cachedCard(dir: string, key: string, model: () => CardModel): Promise<Buffer> {
-  const file = path.join(dir, `${key}.png`);
+  const file = path.join(dir, `${key}-v${CARD_VERSION}.png`);
   try {
     return await fs.readFile(file);
   } catch {
