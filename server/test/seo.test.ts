@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AI_CRAWLERS, llmsTxt, robotsTxt, sitemapXml } from "../src/routes/seo";
-import { landingBody, ladderOrder, resultBody } from "../src/routes/pages";
-import { PROGRAMMES } from "../src/wrap/programmes";
+import { landingBody, resultBody } from "../src/routes/pages";
+import { ladderOrder, PROGRAMMES } from "../src/wrap/programmes";
 import type { PublicResult } from "../src/wrap/service";
 
 const U = "https://wrap.statem.finance";

@@ -24,6 +24,8 @@ export interface CardModel {
   total: number;
   cutoffLabel: string; // "30 NOV 2026"
   displayAddress: string | null;
+  /** Prints SAMPLE on the card, so an example can never pass for a real result. */
+  sample?: boolean;
 }
 
 const ASSETS = path.resolve(__dirname, "../../assets");
@@ -78,6 +80,7 @@ body{padding:40px;font-family:"Satoshi",Arial,sans-serif;color:#0D1117}
 .top img{height:30px}
 .tag{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:20px;letter-spacing:.16em;color:#0D1117;display:flex;align-items:center;gap:14px}
 .tag::before{content:"";width:14px;height:14px;background:#2563EB}
+.smp{background:#0D1117;color:#fff;padding:4px 12px;border-radius:4px}
 .mid{display:grid;grid-template-columns:1fr 300px}
 .main{padding:46px 48px 40px;display:flex;flex-direction:column;gap:34px}
 h1{font-weight:700;font-size:60px;line-height:1.04;letter-spacing:.01em;text-transform:uppercase;max-width:1060px}
@@ -102,7 +105,7 @@ h1{font-weight:700;font-size:60px;line-height:1.04;letter-spacing:.01em;text-tra
 .foot{background:#0D1117;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 48px;font-family:"JetBrains Mono",monospace;font-size:18px;font-weight:500;letter-spacing:.14em}
 .foot b{font-weight:700}
 </style></head><body><div class="card">
-<div class="top"><img src="${markUri}" alt="STATEM"><span class="tag">2026 WALLET WRAP</span></div>
+<div class="top"><img src="${markUri}" alt="STATEM"><span class="tag">2026 WALLET WRAP${m.sample ? '<b class="smp">SAMPLE</b>' : ""}</span></div>
 <div class="mid">
 <div class="main">
 <h1>${esc(m.headline).replace(/\d+ of \d+/, '<span style="white-space:nowrap">$&</span>')}</h1>

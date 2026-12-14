@@ -13,6 +13,8 @@ export interface CopyInput {
 }
 
 export function headline(c: CopyInput): string {
+  // "0% of the way" reads as a put-down; name the first stop instead.
+  if (c.met === 0 && !c.progressPercent && c.nextCountry) return `My wallet's first stop is ${c.nextCountry}.`;
   if (c.met === 0 && c.progressPercent != null) return `My wallet is ${c.progressPercent}% of the way to its first destination.`;
   return `My wallet could take me to ${c.met} of ${c.total} destinations.`;
 }
@@ -31,6 +33,9 @@ export function yearLine(c: CopyInput): string | null {
 
 /** Pre-filled X post. `pick` chooses the variant (0–2); callers pass a random int. */
 export function xPost(c: CopyInput, link: string, pick: number): string {
+  if (c.met === 0 && !c.progressPercent && c.nextCountry) {
+    return `My wallet's first stop is ${c.nextCountry}. 2027 has work to do. ${link}`;
+  }
   if (c.met === 0) {
     return `My wallet is ${c.progressPercent ?? 0}% of the way to its first destination. 2027 has work to do. ${link}`;
   }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { ApiError, createWrap, fmtDate, getProgrammes, type Programme } from "./api";
+import { ApiError, createWrap, fmtDate, type Programme } from "./api";
 import { navigate } from "./App";
+import { TodayTable, useProgrammes } from "./Today";
 import { WalletProviders } from "./wallets/Providers";
 import { MAX_WALLETS, useWalletProofs, type ChainName } from "./wallets/useWalletProofs";
 
@@ -18,6 +19,7 @@ export default function Landing() {
 
 function LandingInner() {
   const w = useWalletProofs();
+  const programmes = useProgrammes();
   const [showAddress, setShowAddress] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
@@ -145,6 +147,18 @@ function LandingInner() {
               </div>
             )}
           </div>
+          <a
+            className="wp-sample"
+            href="/r/sample"
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              navigate("/r/sample");
+            }}
+          >
+            <img src="/wrap/sample/card.png" alt="Example wrap: 4 of 7 destinations met" width={1600} height={900} />
+            <span>See an example</span>
+          </a>
         </div>
       </section>
 
@@ -172,16 +186,13 @@ function LandingInner() {
         </div>
       </section>
 
-      <Ladder />
+      <TodayTable list={programmes} />
+      <Ladder list={programmes} />
     </>
   );
 }
 
-function Ladder() {
-  const [list, setList] = useState<Programme[] | null>(null);
-  useEffect(() => {
-    getProgrammes().then(setList);
-  }, []);
+function Ladder({ list }: { list: Programme[] | null }) {
   return (
     <section className="row pad-lg stack gap-32">
       <div className="stack gap-16">

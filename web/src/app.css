@@ -54,3 +54,21 @@
 .wallet-adapter-modal .wallet-adapter-modal-button-close svg { fill: var(--ink); }
 .wallet-adapter-modal .wallet-adapter-modal-list-more { color: var(--ink); }
 .wallet-adapter-modal .wallet-adapter-modal-list-more svg { fill: var(--ink); }
+/* Hero: the example card under the connect box. */
+.wp-formcell { flex-direction: column; justify-content: center; gap: 28px; }
+.wp-sample { display: block; width: 100%; max-width: 560px; color: var(--ink); text-decoration: none; }
+.wp-sample img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
+  /* Trim the PNG's cream margin to the card and its hard shadow (1600 x 900 px art). */
+  clip-path: polygon(2.5% 4.44%, 97.5% 4.44%, 97.5% 5.56%, 98.13% 5.56%, 98.13% 96.67%, 3.13% 96.67%, 3.13% 95.56%, 2.5% 95.56%); }
+.wp-sample span { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.wp-today td { font-variant-numeric: tabular-nums; }
+.wp-today strong { color: var(--ink); }
+@media (max-width: 720px) {
+  /* Five columns do not fit a phone: one block per destination instead. */
+  .wp-today thead { display: none; }
+  .wp-today, .wp-today tbody, .wp-today tr, .wp-today td { display: block; }
+  .wp-today tr { padding: 16px 0; border-bottom: 1px solid var(--hair); }
+  .wp-today td { padding: 3px 0; border: 0; }
+  .wp-today td[data-label] { display: flex; justify-content: space-between; gap: 16px; }
+  .wp-today td[data-label]::before { content: attr(data-label); color: var(--steel); }
+}

@@ -12,7 +12,7 @@ import type { Programme } from "@prisma/client";
 import { env } from "../env";
 import { cardDate, CUTOFF } from "../lib/dates";
 import { DISCLAIMER } from "../wrap/copy";
-import { PROGRAMMES } from "../wrap/programmes";
+import { ladderOrder } from "../wrap/programmes";
 import { activeProgrammes, getWrap, type PublicResult } from "../wrap/service";
 
 export const esc = (s: string) =>
@@ -22,15 +22,6 @@ const SITE_NAME = "Statem Wallet Wrap";
 const LANDING_TITLE = "Where could your wallet take you? 2026 Wallet Wrap by Statem";
 const LANDING_DESC =
   "Create a wrap from your Solana or Base wallet and see where it could take you, based on seven published visa proof-of-funds thresholds: Schengen short stays, UK Student, Thailand DTV and Canada study permit. Free, one signature, no balances shown.";
-
-/** Cheapest-first, the order the card uses. */
-export function ladderOrder<T extends { id: string }>(list: T[]): T[] {
-  const idx = (id: string) => {
-    const i = PROGRAMMES.findIndex((p) => p.id === id);
-    return i < 0 ? 999 : i;
-  };
-  return [...list].sort((a, b) => idx(a.id) - idx(b.id));
-}
 
 const FAQ: Array<[string, string]> = [
   [
@@ -129,7 +120,7 @@ export function landingBody(list: Programme[]): string {
 <section class="row pad-lg stack gap-16">
 <h2 class="h2">Seven places your wallet could take you</h2>
 <table class="tbl"><thead><tr><th>Destination</th><th>Published threshold</th><th>Basis on your wrap</th><th>Source</th></tr></thead><tbody>${programmeRows(list)}</tbody></table>
-<p class="small">The four Schengen rows assume a 14-day trip. The UK and Canada rows cover living costs only.</p>
+<p class="small">The four Schengen rows assume a 14-day trip. The UK and Canada rows cover living costs only. <a href="/r/sample">See an example result</a>. Price data by <a href="https://www.coingecko.com">Coingecko</a>.</p>
 </section>
 <section class="row pad-lg stack gap-16">
 <h2 class="h2">Questions</h2>
@@ -168,7 +159,7 @@ export const cardUrlFor = (w: PublicResult) => `${env.publicUrl}/wrap/${w.id}/ca
 export function resultBody(w: PublicResult): string {
   return `<main class="frame" data-prerender>
 <section class="row pad-lg stack gap-16">
-<p class="eyebrow">2026 Wallet Wrap · as of ${cardDate(new Date(w.cutoff))}</p>
+<p class="eyebrow">${w.sample ? "Example, not a real wallet · " : ""}2026 Wallet Wrap · as of ${cardDate(new Date(w.cutoff))}</p>
 <h1 class="h1 md">${esc(w.copy.headline)}</h1>
 <img src="${esc(cardUrlFor(w))}" alt="${esc(`${w.copy.headline} ${w.copy.progressLine}`)}" width="1600" height="900" style="max-width:100%;height:auto">
 <p class="body">${esc(w.copy.progressLine)}${w.year.line ? ` ${esc(w.year.line)}` : ""}</p>
@@ -230,7 +221,7 @@ export function pagesRouter(): Router {
     const shareUrl = `${env.publicUrl}/r/${w.id}`;
     const html = render(
       metaTags({
-        title: `${w.copy.headline} | ${SITE_NAME}`,
+        title: `${w.sample ? "Example result" : w.copy.headline} | ${SITE_NAME}`,
         description: `${w.copy.progressLine} An unverified check of public wallet data against seven published visa proof-of-funds thresholds. Create yours at ${env.publicUrl.replace(/^https?:\/\//, "")}.`,
         url: shareUrl,
         image: cardUrlFor(w),

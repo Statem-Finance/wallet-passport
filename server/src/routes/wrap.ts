@@ -4,8 +4,9 @@ import { env } from "../env";
 import { cachedCard } from "../card/render";
 import { TooActiveError, ProviderError } from "../chains/types";
 import { DISCLAIMER } from "../wrap/copy";
+import { ladderOrder } from "../wrap/programmes";
 import { issueChallenge, ProofError } from "../proof";
-import { activeProgrammes, cardKey, cardModel, createWrap, getWrap, InputError, xPostFor } from "../wrap/service";
+import { activeProgrammes, cardKey, cardModel, createWrap, getWrap, InputError, today, xPostFor } from "../wrap/service";
 
 export const STATEM_URL = "https://statem.finance/?utm_source=wrap2026&utm_medium=social&utm_campaign=wallet_passport";
 const ID = /^[0-9A-Za-z]{6,20}$/;
@@ -83,11 +84,22 @@ export function wrapRouter(): Router {
     }
   });
 
+  // What each threshold comes to now, at CoinGecko's current SOL price.
+  r.get("/today", async (_req, res) => {
+    try {
+      const t = await today();
+      res.set("Cache-Control", "public, max-age=60").json(t);
+    } catch (err) {
+      console.error("[Statem] GET /today failed:", (err as Error).message);
+      res.status(503).set("Cache-Control", "no-store").json({ error: "price_unavailable", message: "Today's prices are not available just now." });
+    }
+  });
+
   r.get("/programmes", async (_req, res) => {
     const list = await activeProgrammes();
     res.set("Cache-Control", "public, max-age=300");
     res.json(
-      list
+      ladderOrder(list)
         .map((p) => ({
           id: p.id,
           country: p.country,

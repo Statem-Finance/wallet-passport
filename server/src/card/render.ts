@@ -45,7 +45,7 @@ export async function renderCardPng(model: CardModel): Promise<Buffer> {
 }
 
 /** Bump when the card's wording or design changes, so cached files are redrawn. */
-const CARD_VERSION = 2;
+const CARD_VERSION = 3;
 
 const inflight = new Map<string, Promise<Buffer>>();
 

@@ -1,7 +1,7 @@
 # Deploying Wallet Passport to Railway
 
 This puts Wallet Passport on Railway as **one service plus its own Postgres**,
-served at `wrap.statem.finance`. That one service runs the API, the card
+served at `warp.statem.finance`. That one service runs the API, the card
 renderer, the `/r/:id` share pages and the built frontend.
 
 **What's already in the repo**
@@ -85,7 +85,7 @@ Set these on the `wallet-passport` service (**Variables → Raw editor**):
 
 ```bash
 DATABASE_URL=${{wallet-passport-db.DATABASE_URL}}
-PUBLIC_URL=https://wrap.statem.finance
+PUBLIC_URL=https://warp.statem.finance
 ADDRESS_HASH_SALT=<openssl rand -hex 32>
 HELIUS_API_KEY=<same as backend>
 ALCHEMY_API_KEY=<same as backend>
@@ -115,9 +115,9 @@ and `PLAYWRIGHT_BROWSERS_PATH`. Railway sets `PORT`.
 ## 4. Domain
 
 1. Service → **Settings → Networking → Generate domain** (for a first test) and
-   **Custom domain → `wrap.statem.finance`**.
+   **Custom domain → `warp.statem.finance`**.
 2. Add the CNAME Railway shows at your DNS provider for `statem.finance`.
-3. When the certificate is issued, set `PUBLIC_URL=https://wrap.statem.finance`
+3. When the certificate is issued, set `PUBLIC_URL=https://warp.statem.finance`
    and redeploy.
 
 ---
@@ -125,7 +125,7 @@ and `PLAYWRIGHT_BROWSERS_PATH`. Railway sets `PORT`.
 ### Reown domain allowlist
 
 Reown only serves its modal to listed domains. In https://dashboard.reown.com →
-the project → **Domains**, add `https://wrap.statem.finance` (and the Railway
+the project → **Domains**, add `https://warp.statem.finance` (and the Railway
 domain while testing). Without this, **Connect Base wallet** opens an error
 instead of the wallet list.
 
@@ -134,7 +134,7 @@ instead of the wallet list.
 ## 5. Check the deploy
 
 ```bash
-U=https://wrap.statem.finance
+U=https://warp.statem.finance
 curl -s $U/health                                   # {"ok":true}
 curl -s $U/programmes | head -c 200                 # 7 rows
 curl -s -X POST $U/wrap/challenge -H 'content-type: application/json' \
@@ -177,8 +177,8 @@ Do once, after the domain is live:
 - [ ] Check what a crawler sees:
       `curl -s -A "GPTBot" $U/ | grep -o '<h1[^>]*>[^<]*'` and
       `curl -s $U/robots.txt`.
-- [ ] **Google Search Console:** add `wrap.statem.finance` (a DNS TXT record),
-      then submit `https://wrap.statem.finance/sitemap.xml`.
+- [ ] **Google Search Console:** add `warp.statem.finance` (a DNS TXT record),
+      then submit `https://warp.statem.finance/sitemap.xml`.
 - [ ] **Bing Webmaster Tools:** add the site and submit the same sitemap. Bing's
       index feeds ChatGPT search and Copilot.
 - [ ] Validate the structured data at https://search.google.com/test/rich-results

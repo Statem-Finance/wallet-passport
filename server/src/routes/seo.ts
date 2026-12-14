@@ -12,7 +12,7 @@ import { cachedCard } from "../card/render";
 import { cardDate, CUTOFF, longDate } from "../lib/dates";
 import { DISCLAIMER } from "../wrap/copy";
 import { activeProgrammes } from "../wrap/service";
-import { ladderOrder } from "./pages";
+import { ladderOrder } from "../wrap/programmes";
 
 /**
  * Crawlers named explicitly so the intent is unambiguous. Every one of them is
@@ -105,6 +105,9 @@ For a document an embassy, landlord or bank can verify, Statem issues KYC-bound,
 ## Links
 
 - Create a wrap: ${publicUrl}/
+- Example result (invented, no real wallet): ${publicUrl}/r/sample
+- What each threshold comes to in USD and SOL right now (JSON): ${publicUrl}/today
+- Price data by Coingecko: https://www.coingecko.com
 - Statem: https://statem.finance
 `;
 }
@@ -114,6 +117,8 @@ For a document an embassy, landlord or bank can verify, Statem issues KYC-bound,
 const STARTED = new Date().toISOString().slice(0, 10);
 
 export const SAMPLE_CARD_ID = "og-sample";
+/** The public host, printed on the sample card; part of its cache key so a domain change redraws it. */
+const HOST = env.publicUrl.replace(/^https?:\/\//, "");
 
 export function seoRouter(): Router {
   const r = Router();
@@ -145,16 +150,17 @@ export function seoRouter(): Router {
   // Preview image for the landing page: a sample card, rendered once.
   r.get("/og.png", async (_req, res) => {
     const list = await activeProgrammes();
-    const png = await cachedCard(env.cardDir, SAMPLE_CARD_ID, () => ({
+    const png = await cachedCard(env.cardDir, `${SAMPLE_CARD_ID}-${HOST.replace(/[^a-z0-9.-]/gi, "_")}`, () => ({
       headline: "Where could your wallet take you?",
       progressLine: "Seven destinations, by visa funds threshold.",
       progressPercent: null,
-      yearLine: "Create your wrap at wrap.statem.finance",
+      yearLine: `Create your wrap at ${HOST}`,
       stamps: ladderOrder(list).slice(0, 7).map((p, i) => ({ country: p.country, label: p.stampLabel, earned: i < 4 })),
       met: 4,
       total: list.length,
       cutoffLabel: cardDate(CUTOFF),
       displayAddress: null,
+      sample: true,
     }));
     res.type("image/png").set("Cache-Control", "public, max-age=86400").send(png);
   });

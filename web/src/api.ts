@@ -17,6 +17,8 @@ export interface Stamp {
 
 export interface Wrap {
   id: string;
+  /** The example at /r/sample: invented, not a real wallet. */
+  sample: boolean;
   cutoff: string;
   met: number;
   total: number;
@@ -83,6 +85,28 @@ export async function getProgrammes(): Promise<Programme[]> {
   const res = await fetch("/programmes");
   return res.ok ? res.json() : [];
 }
+
+export interface Today {
+  solUsd: number;
+  asOf: string;
+  programmes: Array<{ id: string; usd: number; sol: number; solAtCutoff: number | null }>;
+}
+
+/** What each threshold comes to now; null when prices are unavailable. */
+export async function getToday(): Promise<Today | null> {
+  try {
+    const res = await fetch("/today");
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export const fmtUsd = (n: number, digits = 0) =>
+  `$${n.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+export const fmtSol = (n: number) => `${n.toLocaleString("en-US", { maximumFractionDigits: 1 })} SOL`;
+export const fmtLocal = (p: { currency: string; thresholdAmount: number }) =>
+  `${p.currency} ${p.thresholdAmount.toLocaleString("en-US", { minimumFractionDigits: p.thresholdAmount % 1 ? 2 : 0 })}`;
 
 export const fmtDate = (iso: string) =>
   new Date(iso + (iso.length === 10 ? "T00:00:00Z" : "")).toLocaleDateString("en-GB", {

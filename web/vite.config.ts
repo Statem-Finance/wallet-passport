@@ -7,5 +7,5 @@ const api = { target: "http://localhost:3002", changeOrigin: true };
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 8082, proxy: { "/wrap": api, "/programmes": api } },
+  server: { port: 8082, proxy: { "/wrap": api, "/programmes": api, "/today": api } },
 });

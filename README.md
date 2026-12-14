@@ -1,14 +1,55 @@
-# Wallet Wrap (wrap.statem.finance)
+# Wallet Wrap
 
-"Where could your wallet take you?" — connect a Solana or Base wallet and sign
-a free message to prove it's yours, then get a wrap: a card of the places your wallet could take you, based on which of
-seven published visa proof-of-funds thresholds it met on 30 November 2026. (Formerly "Wallet Passport"; the folder,
-service and UTM names keep the old name.) Spec:
-`docs/feature/pyle/where-does-your-wallet-take-you/spec.md`.
+**Where could your wallet take you?** Live at https://warp.statem.finance ([example result](https://warp.statem.finance/r/sample), no wallet needed)
 
-A separate app and a separate Railway service, so a traffic spike cannot touch
-statement generation. Styled with the 2026 Statem site system
-(`new statem designs/website/site.css`, copied to `web/src/site.css`).
+You earn in crypto and want to study, work or travel abroad. Visas ask you to show savings, in euros, pounds or baht.
+Wallet Wrap turns that into one clear answer:
+
+- **Today, no wallet needed:** what seven visas ask you to show, in local currency, US dollars and SOL at the current price.
+- **Your wrap:** connect a Solana (or Base) wallet, sign one free message, and get a card of the destinations whose
+  funds threshold your wallet met on 30 November 2026. It never shows a balance.
+
+It is an unverified check against published numbers, not immigration advice or a decision about a visa.
+
+![Landing page](docs/screenshots/landing.png)
+![What each visa asks for, in SOL today](docs/screenshots/today.png)
+![Example result](docs/screenshots/example-result.png)
+
+## How Coingecko API is used
+
+Every figure depends on it. Calls are in `server/src/pricing/sources.ts`.
+
+| Endpoint | What it does here |
+| --- | --- |
+| `/simple/price` | SOL in USD, EUR, GBP, THB and CAD in one call. Drives the live "in SOL today" table and the "next stop" figure on each result. Cached for a minute |
+| `/coins/{id}/market_chart/range` | SOL and ETH prices at the cut-off and on 1 January 2026 |
+| `/coins/{platform}/contract/{address}/market_chart/range` | Historical price of each other token a wallet held |
+| `/coins/tether/history` | That day's exchange rates, to convert each visa threshold from its own currency |
+
+A token other than SOL, ETH or a known stablecoin counts only if DefiLlama independently agrees with Coingecko's price
+within 25%. That keeps spam airdrops out. Known stablecoins are counted at $1. If prices cannot be read, the check
+fails and asks the person to retry; it never shows a lower result as if it were final.
+
+## How Solana is used
+
+- **Wallet connection and sign-in:** Phantom, Solflare, Backpack and others through Wallet Standard, plus Mobile Wallet
+  Adapter on Android. The server issues a message, the wallet signs it, and the ed25519 signature is checked
+  (`server/src/proof.ts`). No transaction and no fee. A bare address is refused.
+- **On-chain balances at a past date:** Solana has no historical balance API, so the server takes today's SOL, SPL,
+  Token-2022 and native stake balances and rewinds every transaction since the cut-off (`server/src/chains/solana.ts`).
+
+## Built during the hackathon
+
+This is a new, separate app. Its repository starts on 2 December 2026 and all of its history is in this repo.
+
+- 2 to 4 December: wallet sign-in, Solana rewind, Base support, pricing, card renderer, share pages.
+- 13 December: live "today" table, example result, a useful result for empty wallets, official sources for six of the
+  seven thresholds.
+
+**What it reuses from Statem**, an existing product by the same team: the visual design system (`web/src/site.css`,
+fonts and logo) and the two-source token pricing rule.
+
+## Code layout
 
 | Path | What |
 | --- | --- |
@@ -22,13 +63,15 @@ createdb wallet_passport
 cd server && cp .env.example .env   # fill in keys; see below
 npm install && npx playwright install chromium
 npx prisma migrate dev && npm run db:seed
-cd ../web && npm install && npm run build
+cd ../web && cp .env.example .env && npm install && npm run build
 cd ../server && npm run dev          # http://localhost:3002
 ```
 
-For frontend work, run `npm run dev` in `web/` too (port 8082, proxies the API).
-`web/.env` needs `VITE_REOWN_PROJECT_ID` (copy it from `solana-statement-pro/.env`)
-for Base wallets; Solana works without it.
+In `server/.env` you need `DATABASE_URL`, `ADDRESS_HASH_SALT` (any long random string) and `HELIUS_API_KEY`. Add `COINGECKO_DEMO_API_KEY` (free) or `COINGECKO_API_KEY` (paid plans, including Analyst). Without one the app
+uses Coingecko's public limits and the first check of a wallet with many tokens is slow.
+
+For frontend work, run `npm run dev` in `web/` too (port 8082, proxies the API). Base wallets need
+`VITE_REOWN_PROJECT_ID` in `web/.env` and `ALCHEMY_API_KEY` in `server/.env`; Solana works without them.
 
 Production startup: `npm start` applies migrations, inserts any missing
 programme rows (never overwrites existing ones), then serves. Deploying:
@@ -48,6 +91,8 @@ rewind, card contents). `npm run typecheck` / `npm run build` in each folder.
 | `GET /` | Landing page, sent with meta tags, JSON-LD (WebApplication + FAQPage) and readable content for crawlers that run no JavaScript |
 | `GET /r/:id` | Share page: og/twitter `summary_large_image` tags, readable result, `noindex` (fetchable, never a search result) |
 | `GET /robots.txt`, `/sitemap.xml`, `/llms.txt`, `/og.png` | Crawl policy (everyone allowed, AI agents named), sitemap, plain-text summary for AI agents, landing preview image |
+| `GET /today` | Each threshold in USD and SOL at the current price, with SOL needed at the cut-off. 503 when prices are unavailable |
+| `GET /wrap/sample`, `/r/sample` | The example result. Invented, labelled SAMPLE, not stored |
 | `GET /programmes` | The live ladder with sources and check dates |
 
 ## How a result is computed
@@ -77,20 +122,12 @@ Prices and FX at both instants are cached forever in `price_cache` (a definite
 "no price" too). A transient provider failure fails the request with "try
 again" — never a silently lower count, because results are cached forever.
 
-## Before launch
+## Open items
 
-- [ ] **A working CoinGecko key.** The key in the backend `.env` is a Pro key
-      whose subscription is deactivated (HTTP 401, error 10004). Keyless works
-      but allows only a few calls a minute, so first-time tokens take minutes.
-      A Demo key (`COINGECKO_DEMO_API_KEY`) is enough for 2026 dates.
-- [ ] Re-check all seven rows against official government pages, then set
-      `source_kind = 'official'` and `verified_date` per row (a data change; the
-      seed script never overwrites an official row).
-- [ ] Optional: warm `price_cache` with the top liquid Solana/Base tokens before
-      launch, so early visitors don't pay the cold-price cost.
-- [ ] Deploy: follow `DEPLOY.md` (Dockerfile + `railway.json`, own Postgres,
-      `/data` volume, `wrap.statem.finance`). Load test and tune
-      `RPC_RPS` / `ALCHEMY_RPS` there.
+- [ ] **Coingecko key in production**, so first-time tokens are not throttled.
+- [ ] **Germany's EUR 45 per day** still cites a secondary source: the German government sites refuse automated reads.
+      Check it by hand, then set `source_kind = 'official'`, the source and `verified_date` on that row.
+- [ ] Load test and tune `RPC_RPS` / `ALCHEMY_RPS`.
 
 ## Known limits (all can only make a result lower, never higher)
 

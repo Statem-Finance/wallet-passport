@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fmtDate, getWrap, type Wrap } from "./api";
 import { navigate } from "./App";
+import { NextStop } from "./Today";
 
 const POLL_MS = 5000;
 const POLL_FOR_MS = 8 * 60 * 1000;
@@ -32,7 +33,7 @@ export function ResultPage({ id }: { id: string }) {
   }, [id]);
 
   useEffect(() => {
-    if (wrap) document.title = `${wrap.copy.headline} — Statem`;
+    if (wrap) document.title = `${wrap.sample ? "Example result" : wrap.copy.headline} — Statem`;
   }, [wrap]);
 
   if (wrap === undefined) {
@@ -66,7 +67,7 @@ export function ResultPage({ id }: { id: string }) {
     <>
       <section className="row cells c-21">
         <div className="pad wp-cardcell">
-          <p className="eyebrow">2026 Wallet Wrap · as of {fmtDate(wrap.cutoff.slice(0, 10))}</p>
+          <p className="eyebrow">{wrap.sample && "Example, not a real wallet · "}2026 Wallet Wrap · as of {fmtDate(wrap.cutoff.slice(0, 10))}</p>
           <div className="wp-cardframe">
             {!imgLoaded && <div className="wp-skel wp-skel-card" aria-hidden />}
             <img
@@ -99,6 +100,11 @@ export function ResultPage({ id }: { id: string }) {
             {wrap.copy.progressLine}
             {wrap.year.line ? ` ${wrap.year.line}` : ""}
           </p>
+          {wrap.sample ? (
+            <button className="btn btn-ink" onClick={() => navigate("/")}>
+              Create my wrap
+            </button>
+          ) : (
           <div className="stack gap-12">
             <a className="btn btn-ink" href={postUrl} target="_blank" rel="noreferrer">
               Post on X
@@ -107,7 +113,8 @@ export function ResultPage({ id }: { id: string }) {
               Download image
             </a>
           </div>
-          {highest && (
+          )}
+          {highest && !wrap.sample && (
             <div className="wp-notice">
               <p className="h3">Before you post</p>
               <p className="small">
@@ -118,6 +125,8 @@ export function ResultPage({ id }: { id: string }) {
           )}
         </div>
       </section>
+
+      {wrap.next && <NextStop id={wrap.next.id} first={wrap.met === 0} />}
 
       <section className="row cells c-side">
         <div className="pad stack gap-16">
@@ -173,7 +182,7 @@ export function ResultPage({ id }: { id: string }) {
             Get the verified statement
           </a>
           <button className="btn btn-ghost-w" onClick={() => navigate("/")}>
-            Wrap another wallet
+            {wrap.sample ? "Create my wrap" : "Wrap another wallet"}
           </button>
         </div>
       </section>

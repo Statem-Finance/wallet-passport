@@ -11,8 +11,10 @@ import { baseHoldingsAt } from "../chains/base";
 import { valueHoldings } from "../pricing/value";
 import { cgFiatPerUsd } from "../pricing/sources";
 import { remember } from "../pricing/store";
+import { solPriceNow, solUsdAtCutoff, todayRows, type TodayRow } from "../pricing/live";
 import { ProviderError, type Budget, type Holding } from "../chains/types";
 import { evaluate, priceLadder } from "./ladder";
+import { ladderOrder } from "./programmes";
 import * as copy from "./copy";
 import type { CardModel } from "../card/template";
 
@@ -163,8 +165,51 @@ async function fillYear(id: string, addresses: ParsedAddress[]): Promise<void> {
 }
 
 // ── Read ────────────────────────────────────────────────────────────────────
+/** The example result. Ids made by newResultId() are longer, so it cannot collide. */
+export const SAMPLE_ID = "sample";
+
+/** An invented result built from the live ladder. No wallet is behind it, and it is labelled everywhere. */
+function sampleRow(ladder: string[]): Result {
+  const stampsMet = ladder.slice(0, 4);
+  return {
+    id: SAMPLE_ID,
+    addressSetHash: "",
+    chains: ["solana"],
+    stampsMet,
+    ladder,
+    nextProgrammeId: ladder[4] ?? null,
+    progressPercent: ladder[4] ? 62 : null,
+    stampsMetJan: Math.max(0, stampsMet.length - 2),
+    yearStatus: "done",
+    showAddress: false,
+    displayAddress: null,
+    createdAt: CUTOFF,
+  } as Result;
+}
+
+export interface Today {
+  solUsd: number;
+  asOf: string;
+  programmes: TodayRow[];
+}
+
+/** What each threshold comes to right now. */
+export async function today(): Promise<Today> {
+  const programmes = await activeProgrammes();
+  const rungs = programmes.map((p) => ({ id: p.id, currency: p.currency, thresholdAmount: Number(p.thresholdAmount) }));
+  // Live first: the comparison with the cut-off is extra and must not block it.
+  const live = await solPriceNow(rungs.map((r) => r.currency));
+  const past = Promise.all([solUsdAtCutoff(), fiatPerUsd(CUTOFF)])
+    .then(([solUsd, fx]) => (solUsd ? { solUsd, fiatPerUsd: fx } : null))
+    .catch(() => null);
+  const cutoff = await Promise.race([past, new Promise<null>((r) => setTimeout(() => r(null), 3000).unref())]);
+  return { solUsd: live.byCurrency.usd, asOf: live.asOf.toISOString(), programmes: todayRows(rungs, live.byCurrency, cutoff) };
+}
+
 export interface PublicResult {
   id: string;
+  /** True only for the example at /r/sample. */
+  sample: boolean;
   cutoff: string;
   met: number;
   total: number;
@@ -195,7 +240,10 @@ function yearStatus(r: Result): "pending" | "done" | "unavailable" {
 }
 
 export async function getWrap(id: string): Promise<PublicResult | null> {
-  const r = await prisma.result.findUnique({ where: { id } });
+  const r =
+    id === SAMPLE_ID
+      ? sampleRow(ladderOrder(await activeProgrammes()).map((p) => p.id))
+      : await prisma.result.findUnique({ where: { id } });
   if (!r) return null;
   const programmes = await prisma.programme.findMany({ where: { id: { in: r.ladder } } });
   const byId = new Map(programmes.map((p) => [p.id, p]));
@@ -213,6 +261,7 @@ export async function getWrap(id: string): Promise<PublicResult | null> {
   };
   return {
     id: r.id,
+    sample: r.id === SAMPLE_ID,
     cutoff: CUTOFF.toISOString(),
     met: c.met,
     total: c.total,
@@ -249,6 +298,7 @@ export function cardModel(w: PublicResult): CardModel {
     total: w.total,
     cutoffLabel: cardDate(new Date(w.cutoff)),
     displayAddress: w.displayAddress,
+    sample: w.sample,
   };
 }
 

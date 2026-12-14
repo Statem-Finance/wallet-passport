@@ -88,6 +88,24 @@ export async function cgFiatPerUsd(at: Date): Promise<Record<string, number> | n
   return out;
 }
 
+/** Current price of one coin in several currencies, with CoinGecko's own update time. */
+export async function cgSimplePrice(
+  coinId: string,
+  currencies: string[]
+): Promise<{ byCurrency: Record<string, number>; asOf: Date }> {
+  const json = await cgGet<Record<string, Record<string, number>>>(
+    `/simple/price?ids=${coinId}&vs_currencies=${currencies.join(",")}&include_last_updated_at=true`
+  );
+  const row = json?.[coinId];
+  if (!row || currencies.some((c) => !(row[c] > 0)) || !row.last_updated_at) {
+    throw new ProviderError("coingecko", `incomplete current ${coinId} price`);
+  }
+  return {
+    byCurrency: Object.fromEntries(currencies.map((c) => [c, row[c]])),
+    asOf: new Date(row.last_updated_at * 1000),
+  };
+}
+
 export interface LlamaPrice {
   price: number;
   confidence: number;
